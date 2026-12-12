@@ -3,23 +3,382 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ncube</title>
+  <title>Every link has length one · ncube</title>
+  <meta name="description" content="A network knows only which nodes are linked. If every link has length one and nothing else is given, what geometry does the network have?">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%232a78d6' stroke-width='2'%3E%3Crect x='4' y='11' width='17' height='17'/%3E%3Crect x='11' y='4' width='17' height='17'/%3E%3Cpath d='M4 11l7-7M21 11l7-7M4 28l7-7M21 28l7-7'/%3E%3C/g%3E%3C/svg%3E">
   <style>
-    :root { color-scheme: light dark; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      font: 1.25rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: light-dark(#f9f9f7, #0d0d0d);
-      color: light-dark(#141311, #f2f1ec);
+    :root {
+      --page: #f9f9f7; --surface: #fcfcfb; --ink: #141311; --sub: #52514e;
+      --mut: #898781; --line: #e1e0d9; --faint: #d3d2ca;
+      --blue: #2a78d6; --blue-soft: #9ec5f4; --blue-pale: #cde2fb;
+      --orange: #eb6834; --orange-text: #b84a1c;
+      color-scheme: light;
     }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #0f0f0e; --surface: #1a1a19; --ink: #f2f1ec; --sub: #c3c2b7;
+        --mut: #8f8d86; --line: #2c2c2a; --faint: #3a3936;
+        --blue: #5f9ee8; --blue-soft: #2f5f9c; --blue-pale: #1c3558;
+        --orange: #ef8a5e; --orange-text: #ef8a5e;
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--page); color: var(--ink);
+      font: 1.16rem/1.7 "Iowan Old Style", "Palatino Nova", Palatino, "Book Antiqua", Georgia, serif;
+    }
+    main { max-width: 38rem; margin: 0 auto; padding: 0 1.25rem 6rem; }
+
+    header { padding: 5rem 0 1rem; }
+    .kicker {
+      font: 600 .74rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      letter-spacing: .14em; text-transform: uppercase; color: var(--blue); margin: 0 0 1.2rem;
+    }
+    h1 {
+      font-size: clamp(2.3rem, 7vw, 3.4rem); line-height: 1.08; font-weight: 500;
+      letter-spacing: -.01em; margin: 0 0 1.1rem; text-wrap: balance;
+    }
+    .dek { font-size: 1.3rem; line-height: 1.5; color: var(--sub); margin: 0; text-wrap: pretty; }
+
+    section { padding-top: 4.5rem; }
+    section.lede { padding-top: 2.5rem; }
+    h2 {
+      font-size: 1.7rem; line-height: 1.2; font-weight: 500; margin: 0 0 1.1rem;
+      text-wrap: balance;
+    }
+    h2 .num {
+      display: block; font: 600 .86rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--blue); margin-bottom: .45rem; font-variant-numeric: tabular-nums;
+    }
+    p { margin: 0 0 1.15rem; text-wrap: pretty; }
+    em { font-style: italic; }
+    a { color: var(--blue); text-underline-offset: .15em; }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+    figure { margin: 2.2rem -1.5rem; }
+    @media (max-width: 44rem) { figure { margin: 2.2rem 0; } }
+    .stage {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      padding: 1rem; display: grid; gap: .8rem; justify-items: center;
+    }
+    canvas { display: block; width: 100%; height: auto; }
+    .stage > canvas { max-width: 30rem; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; }
+    @media (max-width: 34rem) { .pair { grid-template-columns: 1fr; } }
+    .pair > div { display: grid; gap: .5rem; justify-items: center; align-content: start; }
+    .pair canvas { max-width: 22rem; }
+    .label {
+      font: 600 .82rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--sub);
+      text-align: center;
+    }
+    .label small { display: block; font-weight: 400; color: var(--mut); font-size: .8rem; }
+    .bar {
+      display: flex; gap: .8rem; align-items: center; justify-content: space-between;
+      width: 100%; flex-wrap: wrap;
+      font: .84rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--sub);
+      font-variant-numeric: tabular-nums;
+    }
+    button {
+      font: 600 .8rem/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink); background: transparent; border: 1px solid var(--faint);
+      border-radius: 999px; padding: .5rem .9rem; cursor: pointer;
+    }
+    button:hover { border-color: var(--blue); color: var(--blue); }
+    .bar.stack { flex-direction: column; align-items: center; gap: .5rem; text-align: center; }
+    .slider { display: flex; align-items: center; gap: .7rem; }
+    .slider input { width: 14rem; max-width: 60vw; accent-color: var(--blue); }
+    figcaption {
+      font: .86rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--mut);
+      margin: .8rem .2rem 0;
+    }
+    .buttons { display: flex; gap: .5rem; flex-wrap: wrap; }
+    .dot { display: inline-block; width: .6em; height: .6em; border-radius: 50%; margin-right: .15em; }
+
+    .tablewrap { overflow-x: auto; width: 100%; }
+    table {
+      border-collapse: collapse; width: 100%;
+      font: .92rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    th {
+      text-align: right; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--mut); font-weight: 600; padding: .5rem .8rem; border-bottom: 1px solid var(--line);
+      vertical-align: bottom;
+    }
+    td { text-align: right; padding: .5rem .8rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; color: var(--sub); }
+    td.big { color: var(--orange-text); font-weight: 600; }
+    @media (max-width: 34rem) {
+      table { font-size: .8rem; }
+      th { font-size: .6rem; letter-spacing: .03em; }
+      th, td { padding: .45rem .35rem; }
+    }
+
+    ul.answers { margin: 0 0 1.15rem; padding-left: 1.2rem; }
+    ul.answers li { margin-bottom: .6rem; }
+    .next { margin-top: 2.5rem; padding-top: 1.6rem; border-top: 1px solid var(--line); }
+    footer {
+      margin-top: 4rem; padding-top: 1.3rem; border-top: 1px solid var(--line);
+      font: .82rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--mut);
+    }
+    footer p { margin-bottom: .6rem; }
   </style>
 </head>
 <body>
-  <main>
-    <p>Hello, World.</p>
-  </main>
+<main>
+<article>
+
+<header>
+  <p class="kicker">ncube · Part 1</p>
+  <h1>Every link has length one</h1>
+  <p class="dek">A network knows only which nodes are linked. What geometry can it have?</p>
+</header>
+
+<section class="lede">
+  <p>Take a network: nodes, and links between some of them. Declare that every link has length one, and
+  say nothing more. There are no coordinates, no angles and no picture. It is hard to think of less
+  structure that a space could be made from.</p>
+  <p>The question here is what geometry such a network has, if any. How far apart are two nodes? How many
+  dimensions are there? Is there such a thing as a circle?</p>
+  <p>This is a toy model and not a theory of physics. The aim is only to be careful about what someone
+  living inside such a network could measure.</p>
+</section>
+
+<section>
+  <h2><span class="num">1</span>The picture is not part of the network</h2>
+  <p>Here is a square grid. Every link has length one. Now lean it over.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-lean" role="img" aria-label="A square grid leaning over into a grid of diamonds and back. Every link keeps the same length."></canvas>
+      <div class="bar"><span id="fig-lean-read">links meet at 90°</span><span>every link has length 1</span></div>
+    </div>
+    <figcaption>The same network in every frame: no node gains or loses a neighbour.</figcaption>
+  </figure>
+
+  <p>Every link still has length one. The squares have become diamonds, and as far as the network is
+  concerned nothing has happened. The lengths of the links do not fix the angles between them, so they do
+  not fix a shape.</p>
+  <p>Whatever we end up calling the geometry of the network has to come from the pattern of links alone,
+  from things an inhabitant could measure without ever seeing our drawing.</p>
+</section>
+
+<section>
+  <h2><span class="num">2</span>First measurement: count the hops</h2>
+  <p>The most direct idea is that the distance between two nodes is the smallest number of links that
+  joins them. An inhabitant can measure it: send out a message, have every node pass it on to its
+  neighbours, and count the hops until it arrives.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-grid" role="img" aria-label="A message spreading hop by hop on a square grid. The front is a diamond, well inside a dashed circle."></canvas>
+      <div class="bar"><span id="fig-grid-read">hop 0</span>
+        <button type="button" data-replay="grid">Replay</button></div>
+    </div>
+    <figcaption><span class="dot" style="background:var(--orange)"></span>the message front,
+      <span class="dot" style="background:var(--blue)"></span>nodes already reached. The dashed circle is a
+      true circle through the farthest nodes. The straight lines that appear at the end are the front's
+      mirror axes.</figcaption>
+  </figure>
+
+  <p>The nodes at a given number of hops are this network's version of a circle, and on the grid that
+  circle is a diamond. Ten hops carry a message ten cells east, but only about seven cells to the
+  north-east as the crow flies.</p>
+  <p>A true circle looks the same from every direction. The diamond has just four mirror axes, the same
+  four as the grid, and anyone who measured distance this way would find them. Zooming out does not help:
+  the front is the same diamond at every size.</p>
+</section>
+
+<section>
+  <h2><span class="num">3</span>More directions</h2>
+  <p>If four directions are too few, use more. Squares and equilateral triangles with the same side fit
+  together in endlessly many ways, and in every one of them all the links have length one. A
+  <a href="https://doi.org/10.1039/D1SM01242H">paper on these square-triangle tilings</a> maps out the
+  possibilities. They are not only mathematics: liquid crystals, polymers and nanoparticles arrange
+  themselves this way.</p>
+  <p>The most ordered of them are quasicrystals, which never repeat. Here is one, with its squares
+  shaded.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-turn" role="img" aria-label="A square-triangle quasicrystal with its six mirror axes. A copy of it can be turned by 60 or 30 degrees to see which nodes land on nodes."></canvas>
+      <div class="bar"><span id="fig-turn-read"></span>
+        <span class="buttons"><button type="button" data-turn="60">Turn a copy by 60°</button>
+          <button type="button" data-turn="30">Turn a copy by 30°</button></span></div>
+    </div>
+    <figcaption>The centre of a square-triangle quasicrystal, built by the inflation rule given in the paper
+      (its Fig. 13b). Every link has the same length. The straight lines are its six mirror axes. After a
+      turn, <span class="dot" style="background:var(--blue)"></span>nodes of the copy that landed on a node,
+      <span class="dot" style="background:var(--orange)"></span>nodes that did not.</figcaption>
+  </figure>
+
+  <p>Turn it by 60° about its centre and every node lands on a node: the tiling has exact six-fold
+  symmetry, with six mirror axes. Turn it by 30° and only about three quarters of them do.</p>
+  <p>No arrangement of squares and triangles can be truly twelve-fold. A turn of 30° would have to leave
+  whatever sits at the centre unchanged, and neither a square, nor a triangle, nor a node with six links
+  allows that. Now run the hop experiment on it.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-tiling" role="img" aria-label="A message spreading hop by hop on a square-triangle quasicrystal. The front is a twelve-sided shape that almost fills a dashed circle. Twelve mirror axes cross at the centre."></canvas>
+      <div class="bar"><span id="fig-tiling-read">hop 0</span>
+        <button type="button" data-replay="tiling">Replay</button></div>
+    </div>
+    <figcaption>The hop experiment on the same quasicrystal, seen from farther out. Solid lines: the six
+      mirror axes of the tiling, which pass through the front's corners. Dashed lines: six more mirror
+      axes that belong to the front only, through its sides.</figcaption>
+  </figure>
+
+  <p>Now the front has twelve sides. Its corners reach only about 3.5% farther than its sides, where the
+  diamond's corners reached 41% farther. That is far rounder.</p>
+  <p>The front has twelve mirror axes, twice as many as the tiling. The extra symmetry comes from the
+  statistics. The six link directions are used equally often, and every patch of the tiling turns up
+  again elsewhere, turned by 30°. A front that has travelled far has averaged over many patches.</p>
+  <p>It is still a polygon. When the links point in twelve directions, a hop count can give at best a
+  twelve-sided circle, and a true circle would take infinitely many directions. Counting hops will never
+  get there.</p>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Second measurement: count the neighbours</h2>
+  <p>There is something else an inhabitant can count. Stand on a node and count the nodes within one hop,
+  then two, then three, and watch how fast the number grows.</p>
+
+  <figure>
+    <div class="stage">
+      <div class="tablewrap">
+        <table>
+          <tr><th>Within</th><th>Square grid</th><th>Square-triangle quasicrystal</th><th>3D grid</th><th>20-cube</th></tr>
+          <tr><td>1 hop</td><td>5</td><td>7</td><td>7</td><td class="big">21</td></tr>
+          <tr><td>2 hops</td><td>13</td><td>19</td><td>25</td><td class="big">211</td></tr>
+          <tr><td>3 hops</td><td>25</td><td>31</td><td>63</td><td class="big">1,351</td></tr>
+          <tr><td>5 hops</td><td>61</td><td>85</td><td>231</td><td class="big">21,700</td></tr>
+          <tr><td>10 hops</td><td>221</td><td>301</td><td>1,561</td><td class="big">616,666</td></tr>
+          <tr><td>20 hops</td><td>841</td><td>1,171</td><td>11,521</td><td class="big">1,048,576</td></tr>
+        </table>
+      </div>
+    </div>
+    <figcaption>Number of nodes within a given number of hops, counting the starting node. The quasicrystal
+      is counted from the centre of the figure above.</figcaption>
+  </figure>
+
+  <p>Go from ten hops to twenty. On the square grid and on the quasicrystal the count goes up about fourfold. On
+  the three-dimensional grid it goes up about eightfold. Doubling the reach multiplies the count by
+  2<sup><em>d</em></sup>, and <em>d</em> is the dimension. The inhabitant has measured the dimension of
+  its world by counting, without stepping outside it.</p>
+  <p>Not every network with links of length one passes this test. The last column is the corners and edges
+  of a cube in twenty dimensions: about a million nodes, each with twenty links. Its counts explode and
+  then run out, because every node is within twenty hops of every other. No dimension fits. Counted this
+  way, it is not a space at all.</p>
+</section>
+
+<section>
+  <h2><span class="num">5</span>Third measurement: let something spread</h2>
+  <p>Counting hops is one particular experiment: flood a message and record when it first arrives. Only
+  the single fastest route matters.</p>
+  <p>The same links allow other experiments. Give every node a number. At every tick, each node moves its
+  number a little way toward the number held by each of its neighbours. Start with everything on one node
+  and let it run.</p>
+
+  <figure>
+    <div class="stage">
+      <div class="pair">
+        <div>
+          <canvas id="fig-flood" role="img" aria-label="Flooding a message on a square grid spreads as a diamond."></canvas>
+          <div class="label">Pass it on<small>first arrival, as in section 2</small></div>
+        </div>
+        <div>
+          <canvas id="fig-avg" role="img" aria-label="Sharing with neighbours on the same square grid spreads as a circle."></canvas>
+          <div class="label">Share with neighbours<small>how much has arrived</small></div>
+        </div>
+      </div>
+      <div class="bar"><span id="fig-two-read">tick 0</span>
+        <button type="button" data-replay="two">Replay</button></div>
+    </div>
+    <figcaption>The same square grid on both sides, and each node deals only with its four neighbours. A
+      stronger colour means reached earlier (left) or more has arrived (right).</figcaption>
+  </figure>
+
+  <p>The grid has not changed, and the spread is round.</p>
+  <p>The reason is that sharing adds up every possible route instead of picking the best one. A node on
+  the diagonal is more hops away, but there are many more ways to wander there, and the two effects
+  cancel. A sum of many small random steps forgets which directions the steps came from and remembers only
+  how many there were.</p>
+  <p>The same thing happens on the square-triangle quasicrystal.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-tiling-avg" role="img" aria-label="Sharing with neighbours on the square-triangle quasicrystal spreads as a circle that matches a dashed circle."></canvas>
+      <div class="bar"><span id="fig-tiling-avg-read">tick 0</span>
+        <button type="button" data-replay="tilingAvg">Replay</button></div>
+    </div>
+    <figcaption>Sharing with neighbours on the quasicrystal of section 3. The dashed line is a true
+      circle.</figcaption>
+  </figure>
+
+  <p>The twelve-sided front missed a circle by about 3.5%. The spread matches one to about 0.3%, with no trace
+  left of the twelve directions.</p>
+</section>
+
+<section>
+  <h2><span class="num">6</span>The spread chooses the picture</h2>
+  <p>Go back to the leaning grid of section 1, this time with the spread drawn on it. Drag the slider.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-choose" role="img" aria-label="The spread drawn on a leaning grid. It is an ellipse unless the links meet at right angles, where it is a circle."></canvas>
+      <div class="bar stack">
+        <label class="slider"><span>lean</span>
+          <input type="range" id="choose-angle" min="50" max="130" step="1" value="90" aria-label="Angle at which the links meet, in degrees"></label>
+        <span id="fig-choose-read">links meet at 90°: the spread is a circle</span></div>
+    </div>
+    <figcaption>The numbers on the nodes are the same at every angle. Only the drawing changes. The dashed
+      line is a true circle.</figcaption>
+  </figure>
+
+  <p>In a leaning picture the spread is an ellipse. It is a circle in exactly one case, when the links
+  meet at right angles. So the network does prefer one picture after all: the one in which its own
+  spreading is round. Nobody had to tell it the angle.</p>
+  <p>The spread gives distances as well. Read them off from how much has arrived, and they behave like
+  ordinary straight-line distances: in a numerical test on a 256 × 256 grid they fitted a flat plane to
+  within 0.03%, while hop counts failed the same test at every scale. From the pattern of links alone, the
+  positions of the nodes can be reconstructed, up to a rotation and an overall scale.</p>
+</section>
+
+<section>
+  <h2><span class="num">7</span>What geometry does the network have?</h2>
+  <p>It depends on the measurement.</p>
+  <ul class="answers">
+    <li><strong>Count hops</strong>, and there are distances, but every circle is a polygon and the
+      directions of the links show through.</li>
+    <li><strong>Count neighbours</strong>, and there is a dimension, for the networks that have one.</li>
+    <li><strong>Let something spread</strong>, and there are round circles, right angles and straight-line
+      distances: enough to recover a picture nobody drew.</li>
+  </ul>
+  <p>The geometry does not belong to the network alone. It belongs to the network together with what is
+  done on it.</p>
+
+  <div class="next">
+    <p class="kicker">Next</p>
+    <p>The cube that failed the dimension test turns out to contain the square grid. A 256 × 256 grid that
+    wraps around at its edges sits inside the 16-dimensional cube, using exactly a quarter of its links.
+    What the other three quarters do to the geometry is the next chapter.</p>
+  </div>
+</section>
+
+<footer>
+  <p>Every figure on this page is a simulation running in your browser, not a recording.</p>
+  <p>Square-triangle tilings: M. Impéror-Clerc, A. Jagannathan, P. Kalugin and J.-F. Sadoc, “Square-triangle
+  tilings: an infinite playground for soft matter”, <em>Soft Matter</em> 17, 9560 (2021). The inflation
+  rule: P. Stämpfli, <em>Helvetica Physica Acta</em> 59, 1260 (1986).</p>
+  <p>ncube.si</p>
+</footer>
+
+</article>
+</main>
+<script src="tiling.js?v=3"></script>
+<script src="story.js?v=3"></script>
 </body>
 </html>

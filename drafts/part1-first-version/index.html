@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A space you could build · ncube</title>
+  <meta name="description" content="How a geometry might emerge from a network of simple machines. The beginning of a story about grids, hypercubes, and why distance depends on who is measuring.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%232a78d6' stroke-width='2'%3E%3Crect x='4' y='11' width='17' height='17'/%3E%3Crect x='11' y='4' width='17' height='17'/%3E%3Cpath d='M4 11l7-7M21 11l7-7M4 28l7-7M21 28l7-7'/%3E%3C/g%3E%3C/svg%3E">
+  <style>
+    :root {
+      --page: #f9f9f7; --surface: #fcfcfb; --ink: #141311; --sub: #52514e;
+      --mut: #898781; --line: #e1e0d9; --faint: #d3d2ca;
+      --blue: #2a78d6; --blue-soft: #9ec5f4; --blue-pale: #cde2fb;
+      --orange: #eb6834; --orange-text: #b84a1c;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #0f0f0e; --surface: #1a1a19; --ink: #f2f1ec; --sub: #c3c2b7;
+        --mut: #8f8d86; --line: #2c2c2a; --faint: #3a3936;
+        --blue: #5f9ee8; --blue-soft: #2f5f9c; --blue-pale: #1c3558;
+        --orange: #ef8a5e; --orange-text: #ef8a5e;
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--page); color: var(--ink);
+      font: 1.16rem/1.7 "Iowan Old Style", "Palatino Nova", Palatino, "Book Antiqua", Georgia, serif;
+    }
+    .sans { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 38rem; margin: 0 auto; padding: 0 1.25rem 6rem; }
+
+    header { padding: 5rem 0 1rem; }
+    .kicker {
+      font: 600 .74rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      letter-spacing: .14em; text-transform: uppercase; color: var(--blue); margin: 0 0 1.2rem;
+    }
+    h1 {
+      font-size: clamp(2.3rem, 7vw, 3.4rem); line-height: 1.08; font-weight: 500;
+      letter-spacing: -.01em; margin: 0 0 1.1rem; text-wrap: balance;
+    }
+    .dek { font-size: 1.3rem; line-height: 1.5; color: var(--sub); margin: 0; text-wrap: pretty; }
+
+    section { padding-top: 4.5rem; }
+    h2 {
+      font-size: 1.7rem; line-height: 1.2; font-weight: 500; margin: 0 0 1.1rem;
+      text-wrap: balance;
+    }
+    h2 .num {
+      display: block; font: 600 .86rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--blue); margin-bottom: .45rem; font-variant-numeric: tabular-nums;
+    }
+    p { margin: 0 0 1.15rem; text-wrap: pretty; }
+    em { font-style: italic; }
+    a { color: var(--blue); text-underline-offset: .15em; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    .aside { color: var(--sub); font-size: 1.02rem; }
+
+    figure { margin: 2.2rem -1.5rem; }
+    @media (max-width: 44rem) { figure { margin: 2.2rem 0; } }
+    .stage {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      padding: 1rem; display: grid; gap: .8rem; justify-items: center;
+    }
+    canvas { display: block; width: 100%; height: auto; }
+    .stage > canvas { max-width: 30rem; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; }
+    @media (max-width: 34rem) { .pair { grid-template-columns: 1fr; } }
+    .pair > div { display: grid; gap: .5rem; justify-items: center; align-content: start; }
+    .pair canvas { max-width: 22rem; }
+    .label {
+      font: 600 .82rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--sub);
+      text-align: center;
+    }
+    .label small { display: block; font-weight: 400; color: var(--mut); font-size: .8rem; }
+    .bar {
+      display: flex; gap: .8rem; align-items: center; justify-content: space-between;
+      width: 100%; flex-wrap: wrap;
+      font: .84rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--sub);
+      font-variant-numeric: tabular-nums;
+    }
+    .bar .buttons { display: flex; gap: .5rem; }
+    button {
+      font: 600 .8rem/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink); background: transparent; border: 1px solid var(--faint);
+      border-radius: 999px; padding: .5rem .9rem; cursor: pointer;
+    }
+    button:hover { border-color: var(--blue); color: var(--blue); }
+    button:disabled { opacity: .4; cursor: default; border-color: var(--faint); color: var(--ink); }
+    figcaption {
+      font: .86rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--mut);
+      margin: .8rem .2rem 0;
+    }
+    .dot { display: inline-block; width: .6em; height: .6em; border-radius: 50%; margin-right: .15em; }
+
+    .tablewrap { overflow-x: auto; width: 100%; }
+    table {
+      border-collapse: collapse; width: 100%;
+      font: .92rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    th {
+      text-align: right; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--mut); font-weight: 600; padding: .5rem .9rem; border-bottom: 1px solid var(--line);
+    }
+    td { text-align: right; padding: .5rem .9rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; color: var(--sub); }
+    td.big { color: var(--orange-text); font-weight: 600; }
+
+    ul.model { margin: 0 0 1.15rem; padding-left: 1.2rem; }
+    ul.model li { margin-bottom: .55rem; }
+    .next {
+      margin-top: 2.5rem; padding-top: 1.6rem; border-top: 1px solid var(--line);
+    }
+    footer {
+      margin-top: 4rem; padding-top: 1.3rem; border-top: 1px solid var(--line);
+      font: .82rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--mut);
+    }
+    footer p { margin-bottom: .6rem; }
+  </style>
+</head>
+<body>
+<main>
+<article>
+
+<header>
+  <p class="kicker">ncube · Part 1</p>
+  <h1>A space you could build</h1>
+  <p class="dek">How a geometry might emerge from a network of simple machines. The beginning of a story.</p>
+</header>
+
+<section>
+  <p>Suppose space is not a smooth stage. Suppose it is a network: an enormous number of identical nodes,
+  each linked to a few others, each doing something very simple. Could anyone living inside tell? Would
+  they see distances, straight lines, circles?</p>
+  <p>I first met space-as-a-grid in my PhD, in 2005, simulating supersymmetric Yang–Mills theories on a
+  lattice. There the grid is scaffolding: a way to make the calculation finite, removed at the end. I went
+  on to a career in engineering, but the question stayed with me. What if the scaffolding were the
+  building?</p>
+  <p>This is the start of a story about that question. It is a toy model and not a theory of physics. The
+  aim is small: construct a universe that would look convincingly geometric to someone living in it, and
+  be careful about every step.</p>
+</section>
+
+<section>
+  <h2><span class="num">1</span>Start with a grid</h2>
+  <p>The obvious first try is a grid. Every node gets four neighbours. To measure how far away something
+  is, a node does the only thing it can: it sends a message to its neighbours, who pass it on to theirs.
+  Count the hops until it arrives.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-grid" role="img" aria-label="A message spreading hop by hop on a square grid. The front is a diamond, well inside a dashed circle."></canvas>
+      <div class="bar"><span id="fig-grid-read">hop 0</span>
+        <span class="buttons"><button type="button" data-replay="grid">Replay</button></span></div>
+    </div>
+    <figcaption><span class="dot" style="background:var(--orange)"></span>the message front,
+      <span class="dot" style="background:var(--blue)"></span>nodes already reached. The dashed line is a
+      true circle through the farthest nodes.</figcaption>
+  </figure>
+
+  <p>The front is a diamond. Ten hops carry a message ten cells east, but only about seven cells to the
+  north-east as the crow flies. The grid has four preferred directions, and anyone inside who measured
+  distance this way would find them. Zooming out does not help: the front is the same diamond at every
+  size.</p>
+  <p>A world with four special directions is not what we see. Rotating an experiment does not change its
+  result.</p>
+</section>
+
+<section>
+  <h2><span class="num">2</span>Better tiles</h2>
+  <p>If four directions are too few, use more. Squares and equilateral triangles with the same side length
+  fit together in endlessly many ways, and every link in the resulting network has length one. I found a
+  <a href="https://doi.org/10.1039/D1SM01242H">paper on these square-triangle tilings</a> fascinating.
+  They are not only mathematics: liquid crystals, polymers and nanoparticles arrange themselves this way. Among the possible
+  arrangements are phases with twelve-fold symmetry, ordered but never repeating.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-tiling" role="img" aria-label="A message spreading hop by hop on a square-triangle tiling. The front is a twelve-sided shape that almost fills a dashed circle."></canvas>
+      <div class="bar"><span id="fig-tiling-read">hop 0</span>
+        <span class="buttons"><button type="button" data-replay="tiling">Replay</button></span></div>
+    </div>
+    <figcaption>The same experiment on a square-triangle tiling: 4,123 nodes, every link the same length.
+      Built by the inflation method described in the paper (Stämpfli's rule), with each wheel's orientation
+      chosen at random, so its twelve-fold symmetry holds on average.</figcaption>
+  </figure>
+
+  <p>Now the front has twelve sides. Its corners reach only 3.5% farther than its sides, where the
+  diamond's corners reached 41% farther. That is far rounder.</p>
+  <p>It is still a polygon. Steps in twelve directions can give at best a twelve-sided front, and getting a
+  true circle this way would take infinitely many directions. The tiles were getting more intricate and the
+  problem was not going away.</p>
+</section>
+
+<section>
+  <h2><span class="num">3</span>A detour through the hydrogen atom</h2>
+  <p>Why did I want anything beyond nearest-neighbour links in the first place? The intuition comes from a
+  puzzle I met as an undergraduate.</p>
+  <p>Picture a classical hydrogen atom: the electron is a point charge circling the proton. A charge moving
+  in a circle is accelerating, an accelerating charge radiates, and radiation carries energy away. The
+  electron spirals inward. The atom would last about 16 trillionths of a second.</p>
+  <p>Now spread the same charge evenly around the orbit and let the ring spin. Nothing about the charge
+  changes from one moment to the next: the same amount sits at every point of the ring, and the current is
+  steady. Steady charges and steady currents make fields that do not change, and unchanging fields carry no
+  energy away. The ring does not radiate.</p>
+
+  <figure>
+    <div class="stage">
+      <div class="pair">
+        <div>
+          <canvas id="fig-point" role="img" aria-label="A point charge orbiting a proton, sending out waves and spiralling inward."></canvas>
+          <div class="label">A point charge<small>radiates, and falls in</small></div>
+        </div>
+        <div>
+          <canvas id="fig-ring" role="img" aria-label="A ring of charge spinning steadily around a proton, sending out no waves."></canvas>
+          <div class="label">A ring of charge<small>spins steadily, radiates nothing</small></div>
+        </div>
+      </div>
+    </div>
+    <figcaption>Classical electrodynamics, not quantum mechanics. The spiral follows the classical law for
+      a radiating orbit, slowed down a few hundred billion times.</figcaption>
+  </figure>
+
+  <p>Smearing the electron fixes the radiation problem. It also creates a strange object. Go looking for
+  the electron and you never find a tenth of it. You find the whole charge at one spot, or nothing. So the
+  electron behaves like a single thing that occupies a whole region at once.</p>
+  <p>Quantum theory has precise mathematics for this, and it works superbly. What happens at the moment of
+  measurement is still argued over. I kept wanting a picture: a geometric object that is one thing, spread
+  over many places.</p>
+  <p>There is a second hint. Bell's theorem shows that no model in which each outcome is fixed by causes in
+  its own neighbourhood can reproduce the correlations quantum mechanics predicts, and decades of
+  experiments side with quantum mechanics. If there is machinery underneath, strictly local wiring is not
+  enough.</p>
+  <p class="aside">Nothing in this story explains entanglement. These two hints are only the reason I was
+  willing to consider a network in which a node has a few distant neighbours as well as near ones.</p>
+</section>
+
+<section>
+  <h2><span class="num">4</span>A network that scales</h2>
+  <p>As an engineer, I wanted a structure that was simple, as symmetric as possible, and cheap to wire. One
+  candidate is old and elegant: the hypercube.</p>
+  <p>Start with a single node. Copy it, and link the copy to the original: a line. Copy the line and link
+  each node to its twin: a square. Do it again and you get a cube, and again, a four-dimensional cube.
+  Every step doubles the number of nodes and gives each node just one more link.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-cube" role="img" aria-label="A hypercube built by repeated doubling: point, line, square, cube, and higher."></canvas>
+      <div class="bar"><span id="fig-cube-read">1 node</span>
+        <span class="buttons"><button type="button" id="cube-add">Add a dimension</button>
+          <button type="button" id="cube-reset">Start over</button></span></div>
+    </div>
+    <figcaption>Each new dimension: copy everything, slide the copy aside, link every node to its twin
+      (<span class="dot" style="background:var(--orange)"></span>new links).</figcaption>
+  </figure>
+
+  <p>After <em>n</em> steps there are 2<sup><em>n</em></sup> nodes, each with <em>n</em> links, and any
+  two nodes are at most <em>n</em> hops apart. Addresses are easy too. Label each node with <em>n</em>
+  bits; two nodes are linked exactly when their labels differ in one bit. To reach a target, a message
+  just flips the bits that differ, one hop each. No map is needed.</p>
+  <p>Take <em>n</em> = 1000. That is about 10<sup>301</sup> nodes. The observable universe holds roughly
+  10<sup>185</sup> cells of the smallest size physics talks about, the Planck length, so <em>n</em> = 615
+  would already be enough. Each node still has only 1000 links, and any two are within 1000 hops.</p>
+  <p class="aside">This is real engineering. Parallel computers of the 1980s, among them Caltech's Cosmic
+  Cube, the Connection Machine, and the machines of a company named nCUBE, were wired as hypercubes for
+  exactly these reasons.</p>
+</section>
+
+<section>
+  <h2><span class="num">5</span>But a network is not a space</h2>
+  <p>A network knows only who is linked to whom. It has no coordinates, no lengths, no angles. Topologists
+  will tell you that a network alone does not even fix the shape of a space: you also need to know which
+  nodes surround a face, which faces enclose a volume, and so on up.</p>
+  <p>Still, someone inside can count. Stand on a node and count the nodes within one hop, two hops, three.
+  On a flat grid the count grows like the square of the number of hops. On a three-dimensional grid it
+  grows like the cube. The exponent is the dimension, and an inhabitant can measure it without ever
+  stepping outside.</p>
+
+  <figure>
+    <div class="stage">
+      <div class="tablewrap">
+        <table>
+          <tr><th>Within</th><th>Flat grid</th><th>3D grid</th><th>1000-cube</th></tr>
+          <tr><td>1 hop</td><td>5</td><td>7</td><td class="big">1,001</td></tr>
+          <tr><td>2 hops</td><td>13</td><td>25</td><td class="big">500,501</td></tr>
+          <tr><td>3 hops</td><td>25</td><td>63</td><td class="big">166,667,501</td></tr>
+          <tr><td>5 hops</td><td>61</td><td>231</td><td class="big">8.3 × 10<sup>12</sup></td></tr>
+          <tr><td>10 hops</td><td>221</td><td>1,561</td><td class="big">2.7 × 10<sup>23</sup></td></tr>
+        </table>
+      </div>
+    </div>
+    <figcaption>Number of nodes within a given number of hops, counting the starting node.</figcaption>
+  </figure>
+
+  <p>The hypercube fails this test completely. Each extra hop multiplies the count by hundreds, and no
+  power law fits. Counted this way the 1000-cube has no dimension at all. Everything is close to
+  everything, so it does not look like a place.</p>
+  <p>So I had two structures and each failed in its own way. The grid has the right dimension and the
+  wrong shape. The hypercube is symmetric and scalable, and has no geometry.</p>
+</section>
+
+<section>
+  <h2><span class="num">6</span>The geometry is in the probe</h2>
+  <p>The mistake was to treat the hop count as <em>the</em> distance. Counting hops is one particular
+  experiment: flood a message and record when it first arrives. Only the single fastest route matters.</p>
+  <p>But nodes can run other programs. Here is one that is just as simple. At every tick, each node keeps
+  half of its value and takes the rest in equal shares from its four neighbours. Start with everything on
+  one node and let it run.</p>
+
+  <figure>
+    <div class="stage">
+      <div class="pair">
+        <div>
+          <canvas id="fig-flood" role="img" aria-label="Flooding a message on a square grid spreads as a diamond."></canvas>
+          <div class="label">Rule A: pass it on<small>every node forwards the message once</small></div>
+        </div>
+        <div>
+          <canvas id="fig-avg" role="img" aria-label="Averaging with neighbours on the same square grid spreads as a circle."></canvas>
+          <div class="label">Rule B: average<small>every node blends with its neighbours</small></div>
+        </div>
+      </div>
+      <div class="bar"><span id="fig-two-read">tick 0</span>
+        <span class="buttons"><button type="button" data-replay="two">Replay</button></span></div>
+    </div>
+    <figcaption>The same grid on both sides: four links per node, and each node talks only to its
+      immediate neighbours. A stronger colour means reached earlier (left) or more has arrived (right).</figcaption>
+  </figure>
+
+  <p>The grid has not changed. The averaging rule spreads in circles.</p>
+  <p>The reason is that averaging adds up every possible route instead of picking the best one. A
+  diagonal neighbour is more hops away, but there are many more ways to wander there, and the two effects
+  cancel. A sum of many small random steps forgets which directions the steps came from and remembers only
+  how many there were. In a numerical test on a 256 × 256 grid, distances inferred from this spreading
+  matched a flat plane to within 0.03%, while hop counts failed the same test at every scale.</p>
+  <p class="aside">Physicists have relied on this for decades. Lattice calculations are done on a square
+  grid and give answers that are the same in every direction at long distances.</p>
+  <p>So geometry does not belong to the network alone. It belongs to the network together with what
+  happens on it: the rule the nodes run, and the signals a traveller uses to measure things. Something made
+  of the averaging kind of stuff lives in a round world, on a square grid.</p>
+</section>
+
+<section>
+  <h2><span class="num">7</span>The model</h2>
+  <p>That is the setup the rest of this story explores.</p>
+  <ul class="model">
+    <li>A network of identical nodes, each with a short list of neighbours.</li>
+    <li>One simple rule, run by every node, using only what its neighbours tell it.</li>
+    <li>An inhabitant, a traveller or a probe, with no view from outside. Everything it knows about
+      distance, direction and dimension it learns by sending signals and watching how they spread.</li>
+    <li>The geometry of this universe is whatever the traveller measures.</li>
+  </ul>
+
+  <div class="next">
+    <p class="kicker">Next</p>
+    <p>The grid and the hypercube turn out to be the same structure with a dial set differently. A
+    256 × 256 grid that wraps around at its edges sits inside the 16-dimensional cube, using exactly a
+    quarter of its links. The other three quarters are long-range links, one set for every scale. Turn
+    their strength up and space dissolves. Turn it down and space comes back, and between the two there
+    is a sharp threshold.</p>
+  </div>
+</section>
+
+<footer>
+  <p>Every figure on this page is a simulation running in your browser, not a recording.</p>
+  <p>Square-triangle tilings: M. Impéror-Clerc, A. Jagannathan, P. Kalugin and J.-F. Sadoc, “Square-triangle
+  tilings: an infinite playground for soft matter”, <em>Soft Matter</em> 17, 9560 (2021).</p>
+  <p>ncube.si</p>
+</footer>
+
+</article>
+</main>
+<script src="tiling.js"></script>
+<script src="story.js"></script>
+</body>
+</html>
