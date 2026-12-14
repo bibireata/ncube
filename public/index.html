@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Every link has length one · ncube</title>
-  <meta name="description" content="A network knows only which nodes are linked. If every link has length one and nothing else is given, what geometry does the network have?">
+  <title>Matchstick graphs · ncube</title>
+  <meta name="description" content="A matchstick graph records only which nodes are linked. How much geometry, from distances to the value of π, can be measured from inside it?">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%232a78d6' stroke-width='2'%3E%3Crect x='4' y='11' width='17' height='17'/%3E%3Crect x='11' y='4' width='17' height='17'/%3E%3Cpath d='M4 11l7-7M21 11l7-7M4 28l7-7M21 28l7-7'/%3E%3C/g%3E%3C/svg%3E">
   <style>
     :root {
@@ -86,6 +86,7 @@
       border-radius: 999px; padding: .5rem .9rem; cursor: pointer;
     }
     button:hover { border-color: var(--blue); color: var(--blue); }
+    button[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); }
     .bar.stack { flex-direction: column; align-items: center; gap: .5rem; text-align: center; }
     .slider { display: flex; align-items: center; gap: .7rem; }
     .slider input { width: 14rem; max-width: 60vw; accent-color: var(--blue); }
@@ -132,253 +133,308 @@
 
 <header>
   <p class="kicker">ncube · Part 1</p>
-  <h1>Every link has length one</h1>
-  <p class="dek">A network knows only which nodes are linked. What geometry can it have?</p>
+  <h1>Matchstick graphs</h1>
+  <p class="dek">A toy model of space with almost nothing in it. How much geometry can be measured from
+  inside?</p>
 </header>
 
 <section class="lede">
-  <p>Take a network: nodes, and links between some of them. Declare that every link has length one, and
-  say nothing more. There are no coordinates, no angles and no picture. It is hard to think of less
-  structure that a space could be made from.</p>
-  <p>The question here is what geometry such a network has, if any. How far apart are two nodes? How many
-  dimensions are there? Is there such a thing as a circle?</p>
+  <p>Lay matchsticks flat on a table so that they touch only at their ends and never cross. Call each
+  point where ends meet a node, and each matchstick a link. What you have made is a <em>matchstick
+  graph</em>: a graph that can be drawn in the plane with every link the same length and no two links
+  crossing.</p>
+  <p>The ones on this page go on for ever and are as regular as possible. They are tilings: the plane
+  covered by squares, or by squares and equilateral triangles, with a matchstick along every side of
+  every tile.</p>
+  <p>We use them as a toy model of space. A graph records which nodes are linked and nothing else, and
+  it is hard to think of less structure that a space could be made from. The question is how much
+  geometry can be recovered from so little: distances, circles, even the value of π.</p>
   <p>This is a toy model and not a theory of physics. The aim is only to be careful about what someone
-  living inside such a network could measure.</p>
+  living inside such a graph could measure.</p>
 </section>
 
 <section>
-  <h2><span class="num">1</span>The picture is not part of the network</h2>
-  <p>Here is a square grid. Every link has length one. Now lean it over.</p>
+  <h2><span class="num">1</span>A graph lacks geometrical structure</h2>
+  <p>Here is the simplest matchstick graph, the square grid. Now lean it over.</p>
 
   <figure>
     <div class="stage">
       <canvas id="fig-lean" role="img" aria-label="A square grid leaning over into a grid of diamonds and back. Every link keeps the same length."></canvas>
       <div class="bar"><span id="fig-lean-read">links meet at 90°</span><span>every link has length 1</span></div>
     </div>
-    <figcaption>The same network in every frame: no node gains or loses a neighbour.</figcaption>
+    <figcaption>The same graph in every frame: no node gains or loses a neighbour.</figcaption>
   </figure>
 
-  <p>Every link still has length one. The squares have become diamonds, and as far as the network is
-  concerned nothing has happened. The lengths of the links do not fix the angles between them, so they do
-  not fix a shape.</p>
-  <p>Whatever we end up calling the geometry of the network has to come from the pattern of links alone,
-  from things an inhabitant could measure without ever seeing our drawing.</p>
+  <p>Every matchstick is still the same length, and every node still has the same four neighbours. As a
+  graph, nothing has changed. But the squares have become diamonds: the angles, the areas and the
+  distance between opposite corners are all different.</p>
+  <p>So none of those things belong to the graph. Matchsticks of equal length guarantee that a flat
+  drawing exists, but they do not say which one. Whatever geometry the graph has must be measured from
+  inside, using the links and never the drawing.</p>
 </section>
 
 <section>
-  <h2><span class="num">2</span>First measurement: count the hops</h2>
-  <p>The most direct idea is that the distance between two nodes is the smallest number of links that
-  joins them. An inhabitant can measure it: send out a message, have every node pass it on to its
+  <h2><span class="num">2</span>First geometrical measurement</h2>
+  <p>Start with distance. The distance between two nodes is the smallest number of links that joins
+  them. An inhabitant can measure it: send out a message, have every node pass it on to all its
   neighbours, and count the hops until it arrives.</p>
+  <p>With a distance comes a circle: all the nodes at the same distance from a centre. And a circle can
+  be measured. Its radius is a number of hops. So is its circumference: walk once around the centre by
+  the shortest route that never comes closer than the radius, and count the hops. Divide the
+  circumference by the diameter, and the inhabitant has measured π.</p>
 
   <figure>
     <div class="stage">
-      <canvas id="fig-grid" role="img" aria-label="A message spreading hop by hop on a square grid. The front is a diamond, well inside a dashed circle."></canvas>
+      <canvas id="fig-grid" role="img" aria-label="A message spreading hop by hop on a square grid. The nodes 20 hops out form a diamond, well inside a dashed circle. A walk once around the diamond takes 160 hops."></canvas>
       <div class="bar"><span id="fig-grid-read">hop 0</span>
         <button type="button" data-replay="grid">Replay</button></div>
     </div>
-    <figcaption><span class="dot" style="background:var(--orange)"></span>the message front,
-      <span class="dot" style="background:var(--blue)"></span>nodes already reached. The dashed circle is a
-      true circle through the farthest nodes. The straight lines that appear at the end are the front's
-      mirror axes.</figcaption>
+    <figcaption><span class="dot" style="background:var(--orange)"></span>the circle of radius 20 hops,
+      <span class="dot" style="background:var(--blue)"></span>the nodes inside it. The dark line is the walk
+      around it. The dashed line is a true circle through its farthest nodes, and the straight lines are
+      its mirror axes.</figcaption>
   </figure>
 
-  <p>The nodes at a given number of hops are this network's version of a circle, and on the grid that
-  circle is a diamond. Ten hops carry a message ten cells east, but only about seven cells to the
-  north-east as the crow flies.</p>
-  <p>A true circle looks the same from every direction. The diamond has just four mirror axes, the same
-  four as the grid, and anyone who measured distance this way would find them. Zooming out does not help:
-  the front is the same diamond at every size.</p>
+  <p>The circle of radius 20 is a diamond. Its 80 nodes are not linked to one another, so the walk has to
+  step out and back in between each node and the next: two hops per node, 160 hops in all. The diameter
+  is 40 hops. On the square grid, π is 4.</p>
+  <p>A larger circle does no better. At radius <em>r</em> the walk takes 8<em>r</em> hops and the
+  diameter is 2<em>r</em>, so π is exactly 4 at every size.</p>
+  <p>The trouble is the corners. Twenty hops carry a message twenty cells east, but only about fourteen
+  cells to the north-east as the crow flies. A true circle looks the same in every direction. This one
+  has four mirror axes, the same four as the grid.</p>
 </section>
 
 <section>
-  <h2><span class="num">3</span>More directions</h2>
-  <p>If four directions are too few, use more. Squares and equilateral triangles with the same side fit
-  together in endlessly many ways, and in every one of them all the links have length one. A
+  <h2><span class="num">3</span>Second geometrical measurement</h2>
+  <p>The grid's links point in four directions, and its circle has four corners. A graph whose links
+  point in more directions should do better.</p>
+  <p>In a tiling by regular polygons, the most there can be is twelve directions, 30° apart. Squares and
+  equilateral triangles with the same side reach it. They fit together in endlessly many ways, and a
   <a href="https://doi.org/10.1039/D1SM01242H">paper on these square-triangle tilings</a> maps out the
   possibilities. They are not only mathematics: liquid crystals, polymers and nanoparticles arrange
   themselves this way.</p>
   <p>The most ordered of them are quasicrystals, which never repeat. Here is one, with its squares
-  shaded.</p>
+  shaded, and the same measurement made on it.</p>
 
   <figure>
     <div class="stage">
-      <canvas id="fig-turn" role="img" aria-label="A square-triangle quasicrystal with its six mirror axes. A copy of it can be turned by 60 or 30 degrees to see which nodes land on nodes."></canvas>
-      <div class="bar"><span id="fig-turn-read"></span>
-        <span class="buttons"><button type="button" data-turn="60">Turn a copy by 60°</button>
-          <button type="button" data-turn="30">Turn a copy by 30°</button></span></div>
-    </div>
-    <figcaption>The centre of a square-triangle quasicrystal, built by the inflation rule given in the paper
-      (its Fig. 13b). Every link has the same length. The straight lines are its six mirror axes. After a
-      turn, <span class="dot" style="background:var(--blue)"></span>nodes of the copy that landed on a node,
-      <span class="dot" style="background:var(--orange)"></span>nodes that did not.</figcaption>
-  </figure>
-
-  <p>Turn it by 60° about its centre and every node lands on a node: the tiling has exact six-fold
-  symmetry, with six mirror axes. Turn it by 30° and only about three quarters of them do.</p>
-  <p>No arrangement of squares and triangles can be truly twelve-fold. A turn of 30° would have to leave
-  whatever sits at the centre unchanged, and neither a square, nor a triangle, nor a node with six links
-  allows that. Now run the hop experiment on it.</p>
-
-  <figure>
-    <div class="stage">
-      <canvas id="fig-tiling" role="img" aria-label="A message spreading hop by hop on a square-triangle quasicrystal. The front is a twelve-sided shape that almost fills a dashed circle. Twelve mirror axes cross at the centre."></canvas>
+      <canvas id="fig-tiling" role="img" aria-label="A message spreading hop by hop on a square-triangle quasicrystal. The nodes 26 hops out form a twelve-sided shape that almost fills a dashed circle. A walk once around it takes 168 hops."></canvas>
       <div class="bar"><span id="fig-tiling-read">hop 0</span>
         <button type="button" data-replay="tiling">Replay</button></div>
     </div>
-    <figcaption>The hop experiment on the same quasicrystal, seen from farther out. Solid lines: the six
-      mirror axes of the tiling, which pass through the front's corners. Dashed lines: six more mirror
-      axes that belong to the front only, through its sides.</figcaption>
+    <figcaption>The centre of a square-triangle quasicrystal, built by the inflation rule given in the paper
+      (its Fig. 13b). <span class="dot" style="background:var(--orange)"></span>the circle of radius 26
+      hops, with the walk around it. The dashed line is a true circle through its farthest nodes. Solid
+      lines: the six mirror axes of the tiling, through the circle's corners. Dashed lines: six more that
+      belong to the circle only, through its sides.</figcaption>
   </figure>
 
-  <p>Now the front has twelve sides. Its corners reach only about 3.5% farther than its sides, where the
-  diamond's corners reached 41% farther. That is far rounder.</p>
-  <p>The front has twelve mirror axes, twice as many as the tiling. The extra symmetry comes from the
-  statistics. The six link directions are used equally often, and every patch of the tiling turns up
-  again elsewhere, turned by 30°. A front that has travelled far has averaged over many patches.</p>
-  <p>It is still a polygon. When the links point in twelve directions, a hop count can give at best a
-  twelve-sided circle, and a true circle would take infinitely many directions. Counting hops will never
-  get there.</p>
+  <p>This circle has twelve corners, and they reach only about 2.5% farther than its sides. The diamond's
+  corners reached 41% farther.</p>
+  <p>The walk around it takes 168 hops and the diameter is 52, so π comes out as 3.23. Because the
+  tiling never repeats, the answer wobbles from one radius to the next. For every radius from 20 to 120
+  hops it lies between 3.13 and 3.33, and the average is 3.215.</p>
+  <p>That average is what a calculation gives for a perfect twelve-sided circle measured with its own
+  hops: 12 × tan 15° = 3.215. The true value is 3.14159…</p>
+  <p>This is much better than 4, and it is as good as counting hops gets. With links in twelve
+  directions the circle is a twelve-sided polygon. A round one would take infinitely many
+  directions.</p>
 </section>
 
 <section>
-  <h2><span class="num">4</span>Second measurement: count the neighbours</h2>
-  <p>There is something else an inhabitant can count. Stand on a node and count the nodes within one hop,
-  then two, then three, and watch how fast the number grows.</p>
+  <h2><span class="num">4</span>Distance from spreading</h2>
+  <p>Counting hops follows one route, the shortest. Here is a rule that uses every route.</p>
+  <p>Write the number 1 on a node. At every tick, along every link, a fixed fraction of the difference
+  between its two ends moves from the fuller node to the emptier one. Nothing is created or lost. The 1
+  spreads into a pattern that grows wider and flatter.</p>
+  <p>Now do the same from a second node and wait the same time. If the two nodes are close, their two
+  patterns are nearly the same. If they are far apart, the patterns hardly overlap. So take the
+  difference between the two patterns as the distance between the two nodes: at every node of the
+  graph, subtract one pattern from the other, square the result, add all the squares up and take the
+  square root.</p>
+  <p>This is a distance in the full mathematical sense. In particular, going from one node to another
+  by way of a third is never shorter than going direct.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-near" role="img" aria-label="A node of the square grid and the 24 nodes around it, each labelled with its spread distance from the centre. As the wait grows the labels settle close to the straight-line distances: 1, 1.41, 2, 2.23 and 2.82."></canvas>
+      <div class="bar"><span id="fig-near-read">after 1 tick</span>
+        <button type="button" data-replay="near">Replay</button></div>
+    </div>
+    <figcaption>Spread distances from the <span class="dot" style="background:var(--orange)"></span>orange
+      node on the square grid, in units of the distance to a neighbour. An eighth of the difference moves
+      along each link at each tick. The wait grows as the figure runs.</figcaption>
+  </figure>
+
+  <p>After a short wait the numbers mean little. After a long one they settle. The diagonal of a square
+  measures 1.41 links, two links in a row measure 2.00, and a knight’s move measures 2.23. In hops
+  those are 2, 2 and 3.</p>
+  <p>These are the straight-line distances of the upright drawing: √2 = 1.414, 2, and √5 = 2.236.
+  Nobody put them in. The graph knows only which nodes are linked, and the spread has found
+  Pythagoras’ theorem in it.</p>
+  <p>There is a catch. The spread distance is a ruler for short lengths only. Two nodes much farther
+  apart than the spread has reached make patterns that do not overlap at all, and their distance stops
+  growing. After 1,000 ticks, ten links in a row measure 9.76, and a hundred measure only 31.6.</p>
+</section>
+
+<section>
+  <h2><span class="num">5</span>Third geometrical measurement</h2>
+  <p>Measure the circle again, this time with the spread distance. Since it is good only for short
+  lengths, a long length has to be added up from short pieces, as with a ruler.</p>
+  <p>A step joins two nodes that are near each other, linked or not, and its length is their spread
+  distance. The length of a route is the sum of its steps, and the distance between two nodes is the
+  length of the shortest route. From here on everything is as in section 2: the radius is a distance
+  from the centre, and the circumference is the shortest route once round the centre that never comes
+  closer than the radius.</p>
+  <p>How near is near? Try it.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-ring" role="img" aria-label="The square grid with a circle of radius 20 measured by spread distance. With steps of up to five links the route round it is nearly a true circle; with steps along links only it is the diamond of section 2."></canvas>
+      <div class="bar"><span>longest step</span>
+        <span class="buttons">
+          <button type="button" data-step="1" aria-pressed="false">1 link</button>
+          <button type="button" data-step="1.5" aria-pressed="false">1½</button>
+          <button type="button" data-step="3" aria-pressed="false">3</button>
+          <button type="button" data-step="5" aria-pressed="true">5 links</button>
+        </span></div>
+      <div class="bar"><span id="fig-ring-read">radius 20</span></div>
+    </div>
+    <figcaption>The square grid after a wait of 1,000 ticks. Lengths are in units of the spread distance
+      between neighbours. <span class="dot" style="background:var(--blue)"></span>nodes closer than 20 to
+      the centre. The dark line is the shortest route round them, and
+      <span class="dot" style="background:var(--orange)"></span>the nodes it steps on. The dashed line is a
+      true circle.</figcaption>
+  </figure>
+
+  <p>With steps along the links only, nothing has changed. Every link has the same length, the shortest
+  routes are the same staircases as before, and π is 4.</p>
+  <p>Let a step also cross a square diagonally, at its measured length of 1.41, and the circle becomes
+  an octagon with π near 3.3. Every longer step adds new directions, and every new direction cuts off
+  more corners. With steps of up to five links there are 80 kinds of step, and the route is hard to
+  tell from a circle.</p>
+  <p>At radius 20 that route gives π = 3.17. The small excess is graininess: the route can turn only
+  at nodes, and the nodes it uses lie a little outside the circle. Graininess adds about the same
+  amount at every size, so it drops out of the question that π really answers: how fast does the
+  circumference grow with the diameter? For circles of radius 20 to 100, each extra unit of diameter
+  adds 3.15 to the circumference.</p>
+  <p>The same measurement on the quasicrystal of section 3:</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-ring-tiling" role="img" aria-label="The square-triangle quasicrystal with a circle of radius 20 measured by spread distance. The route round it follows a true circle closely."></canvas>
+      <div class="bar"><span id="fig-ring-tiling-read">radius 20</span>
+        <button type="button" data-replay="ringTiling">Replay</button></div>
+    </div>
+    <figcaption>The quasicrystal of section 3 after a wait of 200 ticks, with a sixth of the difference moving
+      along each link at each tick, and steps of up to 3½ links. Same colours as in the figure above.
+      This one measurement was made in advance, because its spread distances take about a minute to
+      compute.</figcaption>
+  </figure>
+
+  <p>Here are all four measurements side by side, each as the growth of the circumference per unit of
+  diameter.</p>
 
   <figure>
     <div class="stage">
       <div class="tablewrap">
         <table>
-          <tr><th>Within</th><th>Square grid</th><th>Square-triangle quasicrystal</th><th>3D grid</th><th>20-cube</th></tr>
-          <tr><td>1 hop</td><td>5</td><td>7</td><td>7</td><td class="big">21</td></tr>
-          <tr><td>2 hops</td><td>13</td><td>19</td><td>25</td><td class="big">211</td></tr>
-          <tr><td>3 hops</td><td>25</td><td>31</td><td>63</td><td class="big">1,351</td></tr>
-          <tr><td>5 hops</td><td>61</td><td>85</td><td>231</td><td class="big">21,700</td></tr>
-          <tr><td>10 hops</td><td>221</td><td>301</td><td>1,561</td><td class="big">616,666</td></tr>
-          <tr><td>20 hops</td><td>841</td><td>1,171</td><td>11,521</td><td class="big">1,048,576</td></tr>
+          <thead><tr><th>π measured on</th><th>counting hops</th><th>spread distance</th></tr></thead>
+          <tbody>
+            <tr><td>square grid</td><td>4.000</td><td class="big">3.15</td></tr>
+            <tr><td>quasicrystal</td><td>3.22</td><td class="big">3.16</td></tr>
+          </tbody>
         </table>
       </div>
     </div>
-    <figcaption>Number of nodes within a given number of hops, counting the starting node. The quasicrystal
-      is counted from the centre of the figure above.</figcaption>
+    <figcaption>Hops: every radius on the grid, radii 17 to 119 on the quasicrystal. Spread distance on
+      the grid: radii 20 to 100, steps of up to 5 links, uncertain by about 0.002. On the quasicrystal:
+      radii 15 to 45, uncertain by about 0.01; steps of up to 2½, 3½ and 5 links give 3.15, 3.16 and
+      3.16.</figcaption>
   </figure>
 
-  <p>Go from ten hops to twenty. On the square grid and on the quasicrystal the count goes up about fourfold. On
-  the three-dimensional grid it goes up about eightfold. Doubling the reach multiplies the count by
-  2<sup><em>d</em></sup>, and <em>d</em> is the dimension. The inhabitant has measured the dimension of
-  its world by counting, without stepping outside it.</p>
-  <p>Not every network with links of length one passes this test. The last column is the corners and edges
-  of a cube in twenty dimensions: about a million nodes, each with twenty links. Its counts explode and
-  then run out, because every node is within twenty hops of every other. No dimension fits. Counted this
-  way, it is not a space at all.</p>
+  <p>The graphs have not changed, only the ruler. Counting hops gives 4 and 3.22. The spread distance
+  gives 3.15 and 3.16, within about half a percent of 3.14159…</p>
+  <p>What is left over is the size of the steps. On the grid, steps of up to 1, 1½, 3 and 5 links give
+  4, 3.31, 3.19 and 3.15: the route is a polygon whose corners are cut finer each time.</p>
 </section>
 
 <section>
-  <h2><span class="num">5</span>Third measurement: let something spread</h2>
-  <p>Counting hops is one particular experiment: flood a message and record when it first arrives. Only
-  the single fastest route matters.</p>
-  <p>The same links allow other experiments. Give every node a number. At every tick, each node moves its
-  number a little way toward the number held by each of its neighbours. Start with everything on one node
-  and let it run.</p>
+  <h2><span class="num">6</span>From hops to spreading</h2>
+  <p>Hops and spreading look like two unrelated ways to measure. They are the two ends of one dial.</p>
+  <p>Send a message that fades. At every tick each node passes what it holds to its neighbours in
+  equal shares, and a fixed fraction of it is lost on the way. Add up everything that ever arrives at
+  each node. The less arrives, the farther away the node is: take its distance to be minus the
+  logarithm of what arrives there, compared with what arrives back at the sender.</p>
+  <p>If nearly everything is lost at each step, only the shortest route delivers anything worth
+  counting, and the distance is close to a multiple of the hop count. If almost nothing is lost, every
+  route contributes, as it does in the spread.</p>
 
   <figure>
     <div class="stage">
-      <div class="pair">
-        <div>
-          <canvas id="fig-flood" role="img" aria-label="Flooding a message on a square grid spreads as a diamond."></canvas>
-          <div class="label">Pass it on<small>first arrival, as in section 2</small></div>
-        </div>
-        <div>
-          <canvas id="fig-avg" role="img" aria-label="Sharing with neighbours on the same square grid spreads as a circle."></canvas>
-          <div class="label">Share with neighbours<small>how much has arrived</small></div>
-        </div>
-      </div>
-      <div class="bar"><span id="fig-two-read">tick 0</span>
-        <button type="button" data-replay="two">Replay</button></div>
-    </div>
-    <figcaption>The same square grid on both sides, and each node deals only with its four neighbours. A
-      stronger colour means reached earlier (left) or more has arrived (right).</figcaption>
-  </figure>
-
-  <p>The grid has not changed, and the spread is round.</p>
-  <p>The reason is that sharing adds up every possible route instead of picking the best one. A node on
-  the diagonal is more hops away, but there are many more ways to wander there, and the two effects
-  cancel. A sum of many small random steps forgets which directions the steps came from and remembers only
-  how many there were.</p>
-  <p>The same thing happens on the square-triangle quasicrystal.</p>
-
-  <figure>
-    <div class="stage">
-      <canvas id="fig-tiling-avg" role="img" aria-label="Sharing with neighbours on the square-triangle quasicrystal spreads as a circle that matches a dashed circle."></canvas>
-      <div class="bar"><span id="fig-tiling-avg-read">tick 0</span>
-        <button type="button" data-replay="tilingAvg">Replay</button></div>
-    </div>
-    <figcaption>Sharing with neighbours on the quasicrystal of section 3. The dashed line is a true
-      circle.</figcaption>
-  </figure>
-
-  <p>The twelve-sided front missed a circle by about 3.5%. The spread matches one to about 0.3%, with no trace
-  left of the twelve directions.</p>
-</section>
-
-<section>
-  <h2><span class="num">6</span>The spread chooses the picture</h2>
-  <p>Go back to the leaning grid of section 1, this time with the spread drawn on it. Drag the slider.</p>
-
-  <figure>
-    <div class="stage">
-      <canvas id="fig-choose" role="img" aria-label="The spread drawn on a leaning grid. It is an ellipse unless the links meet at right angles, where it is a circle."></canvas>
+      <canvas id="fig-fade" role="img" aria-label="A circle of the fading-message distance on the square grid. With almost everything lost at each step it is the diamond of hop counting. With little lost it fills a true circle."></canvas>
       <div class="bar stack">
-        <label class="slider"><span>lean</span>
-          <input type="range" id="choose-angle" min="50" max="130" step="1" value="90" aria-label="Angle at which the links meet, in degrees"></label>
-        <span id="fig-choose-read">links meet at 90°: the spread is a circle</span></div>
+        <label class="slider"><span>lost at each step</span>
+          <input type="range" id="fade-loss" min="0" max="7" step="1" value="0" aria-label="Fraction of the message lost at each step, from 99.99% down to 1%"></label>
+        <span id="fig-fade-read">99.99% lost</span></div>
     </div>
-    <figcaption>The numbers on the nodes are the same at every angle. Only the drawing changes. The dashed
-      line is a true circle.</figcaption>
+    <figcaption><span class="dot" style="background:var(--blue)"></span>the nodes no farther from the
+      <span class="dot" style="background:var(--orange)"></span>centre than the node 14 links to its right,
+      by the fading-message distance. The dashed line is a true circle through that node.</figcaption>
   </figure>
 
-  <p>In a leaning picture the spread is an ellipse. It is a circle in exactly one case, when the links
-  meet at right angles. So the network does prefer one picture after all: the one in which its own
-  spreading is round. Nobody had to tell it the angle.</p>
-  <p>The spread gives distances as well. Read them off from how much has arrived, and they behave like
-  ordinary straight-line distances: in a numerical test on a 256 × 256 grid they fitted a flat plane to
-  within 0.03%, while hop counts failed the same test at every scale. From the pattern of links alone, the
-  positions of the nodes can be reconstructed, up to a rotation and an overall scale.</p>
+  <p>With 99.99% lost at each step the circle is a diamond like the one in section 2: exactly the 421
+  nodes within 14 hops of the centre. With 5% lost it is exactly the 613 nodes that a circle drawn with
+  compasses through the same node would enclose. In between it is something in between.</p>
+  <p>On the quasicrystal the dial has less work to do. The corners of the hop circle stand out by about
+  2.5%. With about 99.5% lost at each step that falls to 0.7%, and with 80% or less lost it is 0.02% or
+  below.</p>
+  <p>The fading message gives a distance in the mathematical sense at every setting of the dial. So
+  between the hop geometry and the round one there is not a gap but a whole family of geometries, all
+  on the same graph.</p>
 </section>
 
 <section>
-  <h2><span class="num">7</span>What geometry does the network have?</h2>
+  <h2><span class="num">7</span>What geometry does the graph have?</h2>
   <p>It depends on the measurement.</p>
   <ul class="answers">
     <li><strong>Count hops</strong>, and there are distances, but every circle is a polygon and the
-      directions of the links show through.</li>
-    <li><strong>Count neighbours</strong>, and there is a dimension, for the networks that have one.</li>
-    <li><strong>Let something spread</strong>, and there are round circles, right angles and straight-line
-      distances: enough to recover a picture nobody drew.</li>
+      directions of the links show through: π is 4 on the grid and 3.22 on the quasicrystal.</li>
+    <li><strong>Let something spread</strong>, and short distances come out as straight-line distances,
+      the diagonal of a square is √2, and π comes out near 3.15 on both graphs.</li>
+    <li><strong>Let a message fade</strong>, and the answer is anywhere in between, depending on how fast
+      it fades.</li>
   </ul>
-  <p>The geometry does not belong to the network alone. It belongs to the network together with what is
+  <p>The geometry does not belong to the graph alone. It belongs to the graph together with what is
   done on it.</p>
 
   <div class="next">
     <p class="kicker">Next</p>
-    <p>The cube that failed the dimension test turns out to contain the square grid. A 256 × 256 grid that
-    wraps around at its edges sits inside the 16-dimensional cube, using exactly a quarter of its links.
-    What the other three quarters do to the geometry is the next chapter.</p>
+    <p>Counting hops, spreading and fading are all rules that the nodes carry out, tick by tick. Part 2
+    looks at them as computations: how many bits must a node hold to run each one?</p>
   </div>
 </section>
 
 <footer>
-  <p>Every figure on this page is a simulation running in your browser, not a recording.</p>
+  <p>The figures on this page are simulations running in your browser, not recordings. The one exception
+  is the quasicrystal figure in section 5: its spread distances take too long to compute while a page
+  loads, so that measurement was made in advance with the same code.</p>
   <p>Square-triangle tilings: M. Impéror-Clerc, A. Jagannathan, P. Kalugin and J.-F. Sadoc, “Square-triangle
   tilings: an infinite playground for soft matter”, <em>Soft Matter</em> 17, 9560 (2021). The inflation
   rule: P. Stämpfli, <em>Helvetica Physica Acta</em> 59, 1260 (1986).</p>
+  <p>The spread distance is known as the diffusion distance: R. R. Coifman and S. Lafon, “Diffusion
+  maps”, <em>Applied and Computational Harmonic Analysis</em> 21, 5 (2006). The fading-message distance
+  is, up to scale, one of the logarithmic forest distances of P. Chebotarev, “A class of graph-geodetic
+  distances generalizing the shortest-path and the resistance distances”,
+  <a href="https://arxiv.org/abs/0810.2717">arXiv:0810.2717</a>.</p>
   <p>ncube.si</p>
 </footer>
 
 </article>
 </main>
-<script src="tiling.js?v=3"></script>
-<script src="story.js?v=3"></script>
+<script src="tiling.js?v=5"></script>
+<script src="spread-data.js?v=1"></script>
+<script src="story.js?v=8"></script>
 </body>
 </html>

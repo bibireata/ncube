@@ -1,5 +1,6 @@
-// Figures for "Every link has length one". Every figure is a small
-// simulation drawn on a canvas; nothing is pre-recorded.
+// Figures for "Matchstick graphs". Every figure is a small simulation
+// drawn on a canvas. One measurement, the spread-distance circle on the
+// quasicrystal, is made in advance by tools/make-spread-data.js.
 (function () {
   "use strict";
 
@@ -27,7 +28,6 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return ctx;
   }
-  function ease(x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
 
   // ---- a figure plays when it scrolls into view and stops when it leaves ----
   var figures = {};
@@ -65,12 +65,6 @@
     return fig;
   }
 
-  // The three bands used wherever "how much has arrived" is drawn: the
-  // value relative to the peak.
-  var BANDS = [0.6, 0.25, 0.06];
-  function bandOf(q) { return q >= BANDS[0] ? 0 : q >= BANDS[1] ? 1 : q >= BANDS[2] ? 2 : -1; }
-  function bandColors() { return [C.blue, C["blue-soft"], C["blue-pale"]]; }
-
   // =====================================================================
   // A square grid drawn with its two families of links meeting at any
   // angle. Node (i, j) sits at (i + j cos a, j sin a): every link has
@@ -106,7 +100,7 @@
     });
   }
 
-  // ---- 1. The picture is not part of the network ----
+  // ---- 1. A graph lacks geometrical structure ----
   (function () {
     var canvas = document.getElementById("fig-lean"), readout = document.getElementById("fig-lean-read");
     var W = 460, H = 250, R = 4, ctx = prep(canvas, W, H);
@@ -122,7 +116,7 @@
   })();
 
   // =====================================================================
-  // Networks drawn from a list of points: the square grid of section 2
+  // Graphs drawn from a list of points: the square grid of section 2
   // and the square-triangle tiling of section 3.
   // =====================================================================
   function squareGrid(halfWidth) {
@@ -138,7 +132,7 @@
     return { pts: pts, adj: adj, edges: edges, center: id(0, 0) };
   }
 
-  // The squares of a network, each as four node indices in order round
+  // The squares of a graph, each as four node indices in order round
   // the square: two links at a node that meet at a right angle, plus the
   // node that completes them.
   function findSquares(net) {
@@ -211,12 +205,17 @@
     return view;
   }
 
-  // ---- 2 and 3. A message flooding a network, hop by hop ----
+  // ---- 2 and 3. A message floods the graph hop by hop; then a walk goes
+  // once round the circle it has reached, and the hops are counted ----
   function floodFigure(name, canvas, readout, net, o) {
     var W = o.size, ctx = prep(canvas, W, W);
     var view = networkView(net, W, o.scale, o.shadeSquares);
     var dist = hopDistances(net.adj, net.center);
-    var tEnd = o.maxHop / o.hopsPerSec;
+    var cx = net.pts[net.center][0], cy = net.pts[net.center][1];
+    var walk = circleWalk(net, net.center, o.maxHop), hops = walk.length - 1;
+    var tEnd = o.maxHop / o.hopsPerSec;           // the front stops
+    var tWalk = tEnd + 1.1;                       // the walk sets off
+    var tDone = tWalk + hops / o.walkHopsPerSec;  // the walk is back where it started
     // Mirror axes through the start node, faded in once the front has
     // stopped: solid lines and dashed lines are two separate lists of angles.
     function axes(alpha) {
@@ -234,22 +233,40 @@
       });
       ctx.restore();
     }
+    function sx(i) { return view.half + (net.pts[i][0] - cx) * o.scale; }
+    function sy(i) { return view.half - (net.pts[i][1] - cy) * o.scale; }
+    // The first `done` hops of the walk.
+    function trail(done) {
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.8; ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(sx(walk[0]), sy(walk[0]));
+      for (var k = 1; k <= done; k++) ctx.lineTo(sx(walk[k]), sy(walk[k]));
+      ctx.stroke();
+    }
     function draw(t) {
       var r = Math.min(o.maxHop, Math.floor(t * o.hopsPerSec));
       ctx.clearRect(0, 0, W, W);
       ctx.drawImage(view.layer, 0, 0, W, W);
       view.dots(ctx, function (i) { return dist[i] > r; }, C.mut, o.dotR * 0.7);
       view.dots(ctx, function (i) { return dist[i] >= 0 && dist[i] < r; }, C.blue, o.dotR);
+      var done = t < tWalk ? -1 : Math.min(hops, Math.floor((t - tWalk) * o.walkHopsPerSec));
+      if (done >= 0) trail(done);                 // under the circle's nodes, so they stay visible
       view.dots(ctx, function (i) { return dist[i] === r; }, C.orange, o.dotR * 1.45);
       if (r > 0) view.circle(ctx, r * o.reach);
       axes(Math.min(1, (t - tEnd - 0.2) / 0.6));
-      readout.textContent = "hop " + r;
+      if (done < 0) { readout.textContent = "hop " + r; return; }
+      ctx.fillStyle = C.ink;                      // the walker
+      ctx.beginPath(); ctx.arc(sx(walk[done]), sy(walk[done]), o.dotR * 2.2, 0, TAU); ctx.fill();
+      readout.textContent = done < hops
+        ? "radius " + o.maxHop + " hops · walked " + done + " hops"
+        : "radius " + o.maxHop + " hops · once round " + hops + " hops · π = " + hops + " ÷ " +
+          (2 * o.maxHop) + " = " + (hops / (2 * o.maxHop)).toFixed(2);
     }
-    return figure(name, canvas, { duration: tEnd + 0.9, draw: draw, refresh: view.build });
+    return figure(name, canvas, { duration: tDone + 0.1, draw: draw, refresh: view.build });
   }
 
   floodFigure("grid", document.getElementById("fig-grid"), document.getElementById("fig-grid-read"),
-    squareGrid(22), { size: 440, scale: 10, maxHop: 20, hopsPerSec: 4, reach: 1, dotR: 2,
+    squareGrid(22), { size: 440, scale: 10, maxHop: 20, hopsPerSec: 4, walkHopsPerSec: 32, reach: 1, dotR: 2,
       axes: { solid: [0, 45, 90, 135], dashed: [] } });
 
   // The perfect dodecagonal quasicrystal. About its centre it has exact
@@ -260,291 +277,297 @@
     tiling.pts.forEach(function (p, i) { var d = p[0] * p[0] + p[1] * p[1]; if (d < best) { best = d; c = i; } });
     tiling.center = c;
   })();
-  // ---- 3a. The quasicrystal by itself, and a copy of it that can be turned ----
-  (function () {
-    var canvas = document.getElementById("fig-turn"), readout = document.getElementById("fig-turn-read");
-    var W = 460, SCALE = 15, RADIUS = 14.6, ctx = prep(canvas, W, W);
-    var view = networkView(tiling, W, SCALE, true), half = W / 2;
-    function key(x, y) { return Math.round(x * 1000) + "," + Math.round(y * 1000); }
-    var index = new Set();
-    tiling.pts.forEach(function (p) { index.add(key(p[0], p[1])); });
-    // the part that gets turned: everything within RADIUS of the centre
-    var inside = tiling.pts.map(function (p) { return p[0] * p[0] + p[1] * p[1] <= RADIUS * RADIUS; });
-    var nodes = tiling.pts.filter(function (p, i) { return inside[i]; });
-    var links = tiling.edges.filter(function (e) { return inside[e[0]] && inside[e[1]]; })
-      .map(function (e) { return [tiling.pts[e[0]], tiling.pts[e[1]]]; });
-
-    function turned(p, a) { return [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)]; }
-    function sx(q) { return half + q[0] * SCALE; }
-    function sy(q) { return half - q[1] * SCALE; }
-
-    function base() {
-      ctx.clearRect(0, 0, W, W);
-      ctx.drawImage(view.layer, 0, 0, W, W);
-      view.dots(ctx, function () { return true; }, C.mut, 1.6);
-      // the six mirror axes of the tiling
-      ctx.save();
-      ctx.globalAlpha = 0.7; ctx.strokeStyle = C.orange; ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (var k = 0; k < 6; k++) {
-        var a = k * Math.PI / 6, dx = Math.cos(a) * W, dy = Math.sin(a) * W;
-        ctx.moveTo(half - dx, half + dy); ctx.lineTo(half + dx, half - dy);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Draws the copy turned by `deg`. When `settled`, nodes that have
-    // landed on a node of the tiling are blue and the rest are orange.
-    function render(deg, settled) {
-      var a = deg * Math.PI / 180, i, q, landed = 0;
-      base();
-      if (deg === 0 && !settled) return;
-      ctx.strokeStyle = C.blue; ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      for (i = 0; i < links.length; i++) {
-        var q0 = turned(links[i][0], a), q1 = turned(links[i][1], a);
-        ctx.moveTo(sx(q0), sy(q0)); ctx.lineTo(sx(q1), sy(q1));
-      }
-      ctx.stroke();
-      var hit = [], miss = [];
-      for (i = 0; i < nodes.length; i++) {
-        q = turned(nodes[i], a);
-        if (settled && index.has(key(q[0], q[1]))) { hit.push(q); landed++; } else miss.push(q);
-      }
-      [[hit, C.blue, 2.4], [miss, settled ? C.orange : C.blue, settled ? 3.2 : 2.4]].forEach(function (g) {
-        ctx.fillStyle = g[1];
-        ctx.beginPath();
-        g[0].forEach(function (p) { ctx.moveTo(sx(p) + g[2], sy(p)); ctx.arc(sx(p), sy(p), g[2], 0, TAU); });
-        ctx.fill();
-      });
-      if (settled) {
-        readout.textContent = "turned by " + deg + "°: " + (landed === nodes.length ? "all " : landed + " of ") +
-          nodes.length + " nodes land on a node" + (landed === nodes.length ? "" : " (" + Math.round(100 * landed / nodes.length) + "%)");
-      } else {
-        readout.textContent = "turning…";
-      }
-    }
-
-    var raf = 0, shown = 0, settledNow = false;
-    function turn(target) {
-      cancelAnimationFrame(raf);
-      if (reduceMotion) { shown = target; settledNow = true; render(target, true); return; }
-      var t0 = 0, DUR = 700 + 15 * target;
-      function step(now) {
-        if (!t0) t0 = now;
-        var x = Math.min(1, (now - t0) / DUR);
-        shown = target * ease(x); settledNow = x >= 1;
-        render(settledNow ? target : shown, settledNow);
-        raf = x < 1 ? requestAnimationFrame(step) : 0;
-      }
-      raf = requestAnimationFrame(step);
-    }
-    document.querySelectorAll("[data-turn]").forEach(function (btn) {
-      btn.addEventListener("click", function () { turn(+btn.getAttribute("data-turn")); });
-    });
-
-    render(0, false);
-    readout.textContent = nodes.length + " nodes shown";
-    var started = false;
-    new IntersectionObserver(function (entries) {
-      if (!entries[0].isIntersecting || started) return;
-      started = true;
-      if (!reduceMotion) setTimeout(function () { turn(60); }, 700);
-    }, { threshold: 0.5 }).observe(canvas);
-    figures.turn = { redraw: function () { view.build(); render(settledNow ? Math.round(shown) : 0, settledNow); } };
-  })();
-
   // reach 0.929: on this tiling the front's corners sit 0.929 length units
   // out per hop (measured; the sides sit at 0.899). The solid axes are
   // mirror axes of the tiling itself and pass through the front's corners;
   // the dashed ones pass through its sides and are mirror axes of the
   // front only.
   floodFigure("tiling", document.getElementById("fig-tiling"), document.getElementById("fig-tiling-read"),
-    tiling, { size: 460, scale: 9, maxHop: 26, hopsPerSec: 5, reach: 0.929, dotR: 1.7, shadeSquares: true,
+    tiling, { size: 460, scale: 9, maxHop: 26, hopsPerSec: 5, walkHopsPerSec: 32, reach: 0.929, dotR: 1.7, shadeSquares: true,
       axes: { solid: [0, 30, 60, 90, 120, 150], dashed: [15, 45, 75, 105, 135, 165] } });
 
   // =====================================================================
-  // 5. Sharing with neighbours. At every tick each node moves its number
-  // toward each neighbour's number by a fixed fraction of the difference.
+  // 4. Distance from spreading.
+  //
+  // The spread on the square grid: write 1 on a node; at every tick, along
+  // every link, an eighth of the difference between its two ends moves from
+  // the fuller end to the emptier. After `ticks` ticks the node has made a
+  // pattern. The spread distance between two nodes is the root of the summed
+  // squared differences between their two patterns.
+  //
+  // On the grid every pattern is a shifted copy of every other, so the sum
+  // can be done as a Fourier sum on a grid that wraps round after M nodes
+  // (far more than the spread reaches). Returns a function of the offset
+  // (x, y) between the two nodes.
   // =====================================================================
+  function gridSpreadDistance(ticks) {
+    var M = 256, cs = new Float64Array(M), w = new Float64Array(M * M), a, b;
+    for (a = 0; a < M; a++) cs[a] = Math.cos(TAU * a / M);
+    for (a = 0; a < M; a++) for (b = 0; b < M; b++) {
+      w[a * M + b] = Math.pow(1 - (4 - 2 * cs[a] - 2 * cs[b]) / 8, 2 * ticks);
+    }
+    return function (x, y) {
+      x = Math.abs(x); y = Math.abs(y);
+      var s = 0;
+      for (var a = 0; a < M; a++) {
+        var ca = cs[(a * x) % M], row = 0;
+        for (var b = 0; b < M; b++) row += w[a * M + b] * (1 - ca * cs[(b * y) % M]);
+        s += row;
+      }
+      return Math.sqrt(2 * s / (M * M));
+    };
+  }
 
-  // ---- on the square grid, side by side with the message flood ----
+  // ---- the distances to the nodes around one node, as the wait grows ----
   (function () {
-    var G = 121, mid = (G - 1) / 2, W = 300;
-    var STEPS_PER_SEC = 370, DURATION = 5.2, MAX_HOP = 53, SHARE = 1 / 8;
-    var readout = document.getElementById("fig-two-read");
-    var fctx = prep(document.getElementById("fig-flood"), W, W);
-    var actx = prep(document.getElementById("fig-avg"), W, W);
-
-    var small = document.createElement("canvas");
-    small.width = G; small.height = G;
-    var sctx = small.getContext("2d");
-    var img = sctx.createImageData(G, G);
-
-    var u = new Float32Array(G * G), v = new Float32Array(G * G), steps = 0;
-    function reset() { u.fill(0); u[mid * G + mid] = 1; steps = 0; }
-    function stepOnce() {
-      for (var y = 1; y < G - 1; y++) for (var x = 1; x < G - 1; x++) {
-        var i = y * G + x;
-        v[i] = u[i] + SHARE * (u[i - 1] + u[i + 1] + u[i - G] + u[i + G] - 4 * u[i]);
-      }
-      var tmp = u; u = v; v = tmp; steps++;
-    }
-    reset();
-
-    function paint(ctx, band) {
-      var cols = bandColors().map(rgb), d = img.data;
-      for (var y = 0; y < G; y++) for (var x = 0; x < G; x++) {
-        var b = band(x, y), o = (y * G + x) * 4;
-        if (b < 0) { d[o + 3] = 0; continue; }
-        d[o] = cols[b][0]; d[o + 1] = cols[b][1]; d[o + 2] = cols[b][2]; d[o + 3] = 255;
-      }
-      sctx.putImageData(img, 0, 0);
-      ctx.clearRect(0, 0, W, W);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(small, 0, 0, W, W);
-      ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, W - 1, W - 1);
-    }
-
+    var canvas = document.getElementById("fig-near"), readout = document.getElementById("fig-near-read");
+    var W = 440, R = 2, STEP = 88, DUR = 7, ctx = prep(canvas, W, W);
+    var WAITS = [1, 2, 3, 5, 8, 12, 20, 30, 50, 80, 120, 200, 300, 500, 800, 1000];
+    // one row per wait: the distance to (x, y) for 0 <= y <= x <= 2, in units of the distance to a neighbour
+    var table = WAITS.map(function (ticks) {
+      var D = gridSpreadDistance(ticks), unit = D(1, 0), row = {};
+      for (var x = 0; x <= R; x++) for (var y = 0; y <= x; y++) row[x + "," + y] = D(x, y) / unit;
+      return row;
+    });
+    function X(i) { return W / 2 + i * STEP; }
+    function Y(j) { return W / 2 - j * STEP - 8; }
     function draw(t) {
-      var target = Math.floor(t * STEPS_PER_SEC);
-      if (target < steps) reset();
-      while (steps < target) stepOnce();
-      var r = MAX_HOP * t / DURATION;
-      paint(fctx, function (x, y) {         // reached within r hops; stronger = earlier
-        var h = Math.abs(x - mid) + Math.abs(y - mid);
-        if (h > r) return -1;
-        return h <= r / 3 ? 0 : h <= 2 * r / 3 ? 1 : 2;
-      });
-      var peak = u[mid * G + mid] || 1;
-      paint(actx, function (x, y) { return bandOf(u[y * G + x] / peak); });
-      readout.textContent = "tick " + steps;
+      var k = Math.min(WAITS.length - 1, Math.floor(t / DUR * WAITS.length)), row = table[k], i, j;
+      ctx.clearRect(0, 0, W, W);
+      ctx.strokeStyle = C.faint; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (j = -R; j <= R; j++) { ctx.moveTo(X(-R) - 30, Y(j)); ctx.lineTo(X(R) + 30, Y(j)); }
+      for (i = -R; i <= R; i++) { ctx.moveTo(X(i), Y(-R) + 30); ctx.lineTo(X(i), Y(R) - 30); }
+      ctx.stroke();
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.font = "600 15px system-ui, -apple-system, 'Segoe UI', sans-serif";
+      for (j = -R; j <= R; j++) for (i = -R; i <= R; i++) {
+        var a = Math.max(Math.abs(i), Math.abs(j)), b = Math.min(Math.abs(i), Math.abs(j)), here = a === 0;
+        ctx.fillStyle = here ? C.orange : C.blue;
+        ctx.beginPath(); ctx.arc(X(i), Y(j), here ? 6 : 4.5, 0, TAU); ctx.fill();
+        // a patch of background behind the number, so the link under it does not cross the digits
+        ctx.fillStyle = C.surface; ctx.fillRect(X(i) - 20, Y(j) + 9, 40, 19);
+        ctx.fillStyle = here ? C.orange : C.ink;
+        ctx.fillText(here ? "0" : row[a + "," + b].toFixed(2), X(i), Y(j) + 11);
+      }
+      readout.textContent = "after " + WAITS[k].toLocaleString("en") + (WAITS[k] === 1 ? " tick" : " ticks") +
+        " · diagonal " + row["1,1"].toFixed(2) + " · two links " + row["2,0"].toFixed(2) +
+        " · knight’s move " + row["2,1"].toFixed(2);
     }
-    figure("two", document.getElementById("fig-avg"), { duration: DURATION, draw: draw });
+    figure("near", canvas, { duration: DUR, draw: draw });
   })();
 
-  // ---- on the square-triangle tiling ----
-  (function () {
-    var canvas = document.getElementById("fig-tiling-avg"), readout = document.getElementById("fig-tiling-avg-read");
-    var W = 460, ctx = prep(canvas, W, W), view = networkView(tiling, W, 9, true);
-    var STEPS_PER_SEC = 100, DURATION = 5, SHARE = 1 / 12;
-    var n = tiling.pts.length, adj = tiling.adj, c = tiling.center;
-    var u = new Float64Array(n), v = new Float64Array(n), steps = 0;
-    function reset() { u.fill(0); u[c] = 1; steps = 0; }
-    function stepOnce() {
-      for (var i = 0; i < n; i++) {
-        var s = 0, nb = adj[i];
-        for (var k = 0; k < nb.length; k++) s += u[nb[k]] - u[i];
-        v[i] = u[i] + SHARE * s;
-      }
-      var tmp = u; u = v; v = tmp; steps++;
-    }
-    reset();
-
+  // =====================================================================
+  // 5. Third geometrical measurement: the circle measured again, with a
+  // ruler laid along short steps whose lengths are spread distances.
+  // `measure()` returns { dist, loop, length } as ruledCircle does, plus
+  // `lens`, the length of each step of the loop; or null if there is nothing
+  // to show.
+  // =====================================================================
+  function ringFigure(name, canvas, readout, net, o, measure, label) {
+    var W = o.size, ctx = prep(canvas, W, W);
+    var view = networkView(net, W, o.scale, o.shadeSquares);
+    var cx = net.pts[net.center][0], cy = net.pts[net.center][1];
+    var T_FILL = 1.2, T_GO = 1.6, T_ROUND = 3.2;
+    function sx(i) { return view.half + (net.pts[i][0] - cx) * o.scale; }
+    function sy(i) { return view.half - (net.pts[i][1] - cy) * o.scale; }
     function draw(t) {
-      var target = Math.floor(t * STEPS_PER_SEC);
-      if (target < steps) reset();
-      while (steps < target) stepOnce();
-      var peak = u[c] || 1, cols = bandColors();
+      var m = measure();
       ctx.clearRect(0, 0, W, W);
       ctx.drawImage(view.layer, 0, 0, W, W);
-      view.dots(ctx, function (i) { return bandOf(u[i] / peak) < 0; }, C.mut, 1.2);
-      [2, 1, 0].forEach(function (b) {
-        view.dots(ctx, function (i) { return bandOf(u[i] / peak) === b; }, cols[b], 2.3);
-      });
-      // The circle is fitted to the values themselves: least squares for
-      // -ln(value / peak) = a r^2, then drawn where the outer band ends.
-      var num = 0, den = 0, cx = tiling.pts[c][0], cy = tiling.pts[c][1];
-      for (var i = 0; i < n; i++) {
-        var q = u[i] / peak;
-        if (q >= BANDS[0] || q < BANDS[2]) continue;
-        var dx = tiling.pts[i][0] - cx, dy = tiling.pts[i][1] - cy, r2 = dx * dx + dy * dy;
-        num += r2 * -Math.log(q); den += r2 * r2;
+      if (!m || !m.loop) {
+        view.dots(ctx, function () { return true; }, C.mut, o.dotR * 0.7);
+        readout.textContent = "the spread distances for this figure did not load";
+        return;
       }
-      if (den > 0 && steps > 20) view.circle(ctx, Math.sqrt(-Math.log(BANDS[2]) / (num / den)));
-      readout.textContent = "tick " + steps;
+      var dist = m.dist, loop = m.loop, steps = loop.length - 1;
+      var reach = o.radius * Math.min(1, t / T_FILL);
+      view.dots(ctx, function (i) { return !(dist[i] < reach); }, C.mut, o.dotR * 0.7);
+      view.dots(ctx, function (i) { return dist[i] < reach; }, C.blue, o.dotR);
+      var done = t < T_GO ? -1 : Math.min(steps, Math.floor((t - T_GO) / T_ROUND * steps));
+      if (done >= 0) {
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.8; ctx.lineJoin = "round";
+        ctx.beginPath(); ctx.moveTo(sx(loop[0]), sy(loop[0]));
+        for (var k = 1; k <= done; k++) ctx.lineTo(sx(loop[k]), sy(loop[k]));
+        ctx.stroke();
+        ctx.fillStyle = C.orange;
+        ctx.beginPath();
+        for (k = 0; k <= done; k++) { ctx.moveTo(sx(loop[k]) + o.dotR * 1.45, sy(loop[k])); ctx.arc(sx(loop[k]), sy(loop[k]), o.dotR * 1.45, 0, TAU); }
+        ctx.fill();
+      }
+      if (t >= T_FILL) view.circle(ctx, o.drawnRadius);
+      var head = label() + " · radius " + o.radius;
+      if (done < 0) { readout.textContent = head; return; }
+      var walked = 0;
+      for (k = 0; k < done; k++) walked += m.lens[k];
+      readout.textContent = done < steps
+        ? head + " · walked " + walked.toFixed(1)
+        : head + " · once round " + m.length.toFixed(1) + " · π = " + m.length.toFixed(1) + " ÷ " +
+          (2 * o.radius) + " = " + (m.length / (2 * o.radius)).toFixed(2);
     }
-    figure("tilingAvg", canvas, { duration: DURATION, draw: draw, refresh: view.build });
+    return figure(name, canvas, { duration: T_GO + T_ROUND + 0.1, draw: draw, refresh: view.build });
+  }
+
+  // ---- on the square grid, after a wait of 1,000 ticks; the longest step allowed is chosen with buttons ----
+  (function () {
+    var H = 27, N = 2 * H + 1, RADIUS = 20, net = squareGrid(H);
+    var D = gridSpreadDistance(1000), unit = D(1, 0), kinds = [], x, y;
+    for (x = -5; x <= 5; x++) for (y = -5; y <= 5; y++) {
+      var drawn = Math.hypot(x, y);
+      if (drawn > 0 && drawn <= 5) kinds.push({ x: x, y: y, drawn: drawn, length: 0 });
+    }
+    var cache = {};
+    kinds.forEach(function (k) {       // the grid's symmetry: eight offsets share each distance
+      var a = Math.max(Math.abs(k.x), Math.abs(k.y)), b = Math.min(Math.abs(k.x), Math.abs(k.y)), key = a + "," + b;
+      if (!(key in cache)) cache[key] = D(a, b) / unit;
+      k.length = cache[key];
+    });
+    var limit = 5, results = {};
+    function measure() {
+      if (results[limit]) return results[limit];
+      var use = kinds.filter(function (k) { return k.drawn <= limit + 1e-9; }), band = 0;
+      use.forEach(function (k) { band = Math.max(band, k.length); });
+      function steps(i) {
+        var p = net.pts[i], to = [], len = [];
+        for (var q = 0; q < use.length; q++) {
+          var a = p[0] + use[q].x, b = p[1] + use[q].y;
+          if (a >= -H && a <= H && b >= -H && b <= H) { to.push((a + H) * N + (b + H)); len.push(use[q].length); }
+        }
+        return [to, len];
+      }
+      var m = ruledCircle(net.pts, net.center, steps, RADIUS, band);
+      m.kinds = use.length;
+      m.lens = [];
+      for (var q = 1; q < m.loop.length; q++) {
+        var a = Math.abs(net.pts[m.loop[q]][0] - net.pts[m.loop[q - 1]][0]);
+        var b = Math.abs(net.pts[m.loop[q]][1] - net.pts[m.loop[q - 1]][1]);
+        m.lens.push(cache[Math.max(a, b) + "," + Math.min(a, b)]);
+      }
+      return (results[limit] = m);
+    }
+    function label() {
+      return limit === 1 ? "steps along links only"
+        : limit === 1.5 ? "steps along links and diagonals"
+        : "steps up to " + limit + " links (" + measure().kinds + " kinds)";
+    }
+    var fig = ringFigure("ring", document.getElementById("fig-ring"), document.getElementById("fig-ring-read"),
+      net, { size: 440, scale: 7.8, dotR: 1.7, radius: RADIUS, drawnRadius: RADIUS }, measure, label);
+    var buttons = document.querySelectorAll("[data-step]");
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        limit = +btn.getAttribute("data-step");
+        buttons.forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+        fig.seen = true;
+        if (reduceMotion) fig.still(); else fig.play();
+      });
+    });
+  })();
+
+  // ---- on the quasicrystal. Its spread distances take about a minute to
+  // compute, so this one measurement is made in advance, with the same
+  // ruledCircle, by tools/make-spread-data.js. spread-data.js lists the nodes
+  // near the circle by their coordinates, each one's distance from the
+  // centre, and the route round the circle. ----
+  (function () {
+    var S = window.SPREAD_DATA, result = null, tried = false;
+    function bytes(text) {
+      var bin = atob(text), out = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    function measure() {
+      if (tried) return result;
+      tried = true;
+      if (!S) return null;
+      var xy = bytes(S.nodes), dd = bytes(S.dist), index = new Map(), ids = [], k;
+      function int16(q) { var v = xy[2 * q] | (xy[2 * q + 1] << 8); return v > 32767 ? v - 65536 : v; }
+      tiling.pts.forEach(function (p, i) { index.set(Math.round(p[0] * 1000) + "," + Math.round(p[1] * 1000), i); });
+      var dist = new Float64Array(tiling.pts.length).fill(Infinity);
+      for (k = 0; k < S.count; k++) {
+        var id = index.get(int16(2 * k) + "," + int16(2 * k + 1));
+        if (id === undefined) return null;           // the file is for a different tiling
+        ids.push(id);
+        dist[id] = (dd[2 * k] | (dd[2 * k + 1] << 8)) / S.scale;
+      }
+      result = { dist: dist, loop: S.loop.map(function (q) { return ids[q]; }), length: S.length, lens: S.steps };
+      return result;
+    }
+    ringFigure("ringTiling", document.getElementById("fig-ring-tiling"), document.getElementById("fig-ring-tiling-read"),
+      tiling, { size: 460, scale: 9, dotR: 1.7, shadeSquares: true, radius: S ? S.radius : 20, drawnRadius: S ? S.radius : 20 }, measure,
+      function () { return "steps up to " + (S ? String(S.limit).replace(".5", "½") : "") + " links"; });
   })();
 
   // =====================================================================
-  // 6. The spread chooses the picture: the leaning grid with the spread
-  // drawn on it, and a slider for the angle.
+  // 6. From hops to spreading: a message that fades.
+  //
+  // At every tick each node passes what it holds to its four neighbours in
+  // equal shares, and the fraction `loss` of it is lost on the way. `total`
+  // is everything that ever arrives at each node, which is the sum over all
+  // routes from the centre of (1 - loss)/4 per step. It is found by sweeping
+  // "a node's total is what its neighbours send it, plus 1 at the centre"
+  // until the totals stop changing. The distance of a node from the centre
+  // is minus the logarithm of its total over the centre's own.
   // =====================================================================
-  (function () {
-    var canvas = document.getElementById("fig-choose"), readout = document.getElementById("fig-choose-read");
-    var slider = document.getElementById("choose-angle");
-    var W = 460, H = 330, R = 20, SCALE = 6.6, TICKS = 150, SHARE = 1 / 8;
-    var ctx = prep(canvas, W, H);
-    var G = 2 * R + 1, u = new Float64Array(G * G), v = new Float64Array(G * G);
-    function at(i, j) { return (j + R) * G + (i + R); }
-    u[at(0, 0)] = 1;
-    for (var s = 0; s < TICKS; s++) {
-      for (var j = -R + 1; j < R; j++) for (var i = -R + 1; i < R; i++) {
-        var k = at(i, j);
-        v[k] = u[k] + SHARE * (u[k - 1] + u[k + 1] + u[k - G] + u[k + G] - 4 * u[k]);
+  function fadingTotals(half, loss) {
+    var n = 2 * half + 1, pass = (1 - loss) / 4, u = new Float64Array(n * n), v = new Float64Array(n * n);
+    var centre = half * n + half, i, j, k, sweep;
+    for (sweep = 1; sweep <= 6000; sweep++) {
+      var change = 0;
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) {
+        k = i * n + j;
+        var s = (i > 0 ? u[k - n] : 0) + (i < n - 1 ? u[k + n] : 0) + (j > 0 ? u[k - 1] : 0) + (j < n - 1 ? u[k + 1] : 0);
+        v[k] = pass * s + (k === centre ? 1 : 0);
+        if (v[k] > 1e-300 && (v[k] - u[k]) / v[k] > change) change = (v[k] - u[k]) / v[k];
       }
       var tmp = u; u = v; v = tmp;
+      if (change < 1e-10 && sweep > 2 * half) break;
     }
-    var peak = u[at(0, 0)];
-    // where the outer band ends, measured in grid steps at 90 degrees
-    var num = 0, den = 0;
-    for (j = -R; j <= R; j++) for (i = -R; i <= R; i++) {
-      var q = u[at(i, j)] / peak;
-      if (q >= BANDS[0] || q < BANDS[2]) continue;
-      var r2 = i * i + j * j; num += r2 * -Math.log(q); den += r2 * r2;
+    return function (x, y) { return -Math.log(u[(x + half) * n + (y + half)] / u[centre]); };
+  }
+  (function () {
+    var canvas = document.getElementById("fig-fade"), readout = document.getElementById("fig-fade-read");
+    var slider = document.getElementById("fade-loss");
+    var HALF = 34, W = 440, SCALE = 7.6, REACH = 14, net = squareGrid(28);
+    var LOSS = [0.9999, 0.999, 0.99, 0.9, 0.5, 0.2, 0.05, 0.01];
+    var NAMES = ["99.99%", "99.9%", "99%", "90%", "50%", "20%", "5%", "1%"];
+    var ctx = prep(canvas, W, W), view = networkView(net, W, SCALE, false), shapes = [];
+    function shape(k) {
+      if (shapes[k]) return shapes[k];
+      var d = fadingTotals(HALF, LOSS[k]), edge = d(REACH, 0), inside = new Uint8Array(net.pts.length), q;
+      net.pts.forEach(function (p, i) { if (d(p[0], p[1]) <= edge + 1e-9) inside[i] = 1; });
+      // how far the circle reaches along the diagonal, in links as the crow flies
+      for (q = 1; d(q, q) <= edge; q++) { /* the last diagonal node inside */ }
+      var diagonal = (q - 1 + (edge - d(q - 1, q - 1)) / (d(q, q) - d(q - 1, q - 1))) * Math.SQRT2;
+      return (shapes[k] = { inside: inside, short: 1 - diagonal / REACH });
     }
-    var outer = Math.sqrt(-Math.log(BANDS[2]) / (num / den));
-
-    function render(angle) {
-      var cols = bandColors();
-      drawLeaning(ctx, W, H, R, SCALE, angle, {
-        edgeColor: C.faint, edgeWidth: 0.8,
-        passes: [
-          { color: C.mut, radius: 1.1, test: function (i, j) { return bandOf(u[at(i, j)] / peak) < 0; } },
-          { color: cols[2], radius: 2.4, test: function (i, j) { return bandOf(u[at(i, j)] / peak) === 2; } },
-          { color: cols[1], radius: 2.4, test: function (i, j) { return bandOf(u[at(i, j)] / peak) === 1; } },
-          { color: cols[0], radius: 2.4, test: function (i, j) { return bandOf(u[at(i, j)] / peak) === 0; } }
-        ]
-      });
-      ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = C.sub; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.arc(W / 2, H / 2, outer * SCALE, 0, TAU); ctx.stroke();
-      ctx.setLineDash([]);
-      var shown = Math.round(angle);
-      if (shown === 90) {
-        readout.textContent = "links meet at 90°: the spread is a circle";
-      } else {
-        // a circle in grid steps becomes an ellipse with this axis ratio
-        var ca = Math.abs(Math.cos(angle * Math.PI / 180));
-        readout.textContent = "links meet at " + shown + "°: the spread is an ellipse, " +
-          Math.sqrt((1 + ca) / (1 - ca)).toFixed(2) + " times as long as it is wide";
-      }
+    function render(k) {
+      var s = shape(k);
+      ctx.clearRect(0, 0, W, W);
+      ctx.drawImage(view.layer, 0, 0, W, W);
+      view.dots(ctx, function (i) { return !s.inside[i]; }, C.mut, 1.2);
+      view.dots(ctx, function (i) { return s.inside[i] === 1; }, C.blue, 1.9);
+      view.dots(ctx, function (i) { return i === net.center; }, C.orange, 3.2);
+      view.circle(ctx, REACH);
+      var pct = 100 * s.short;
+      readout.textContent = NAMES[k] + " lost · the circle reaches " +
+        (Math.abs(pct) < 0.95 ? pct.toFixed(1) : pct.toFixed(0)) + "% less far along the diagonal than along a link";
     }
+    var current = 0;
+    function set(k) { current = k; slider.value = String(k); render(k); }
+    slider.addEventListener("input", function () { started = true; clearTimeout(timer); current = +slider.value; render(current); });
 
-    var raf = 0, current = 90;
-    function set(angle) { current = angle; slider.value = String(Math.round(angle)); render(angle); }
-    slider.addEventListener("input", function () { cancelAnimationFrame(raf); raf = 0; current = +slider.value; render(current); });
-
-    // On first view, lean over and come back upright once, to show what the slider does.
-    var started = false;
+    // On first view, step from heavy loss to light once, to show what the slider does.
+    var started = false, timer = 0;
     new IntersectionObserver(function (entries) {
       if (!entries[0].isIntersecting || started) return;
       started = true;
-      if (reduceMotion) return;
-      var t0 = 0, DUR = 3200;
-      function step(now) {
-        if (!t0) t0 = now;
-        var x = Math.min(1, (now - t0) / DUR);
-        set(90 - 30 * Math.sin(Math.PI * ease(x)));
-        raf = x < 1 ? requestAnimationFrame(step) : 0;
-      }
-      raf = requestAnimationFrame(step);
+      if (reduceMotion) { set(LOSS.length - 1); return; }
+      var k = 0;
+      (function next() { set(k); if (++k < LOSS.length) timer = setTimeout(next, 900); })();
     }, { threshold: 0.4 }).observe(canvas);
 
-    set(90);
-    figures.choose = { redraw: function () { render(current); } };
+    set(0);
+    figures.fade = { redraw: function () { view.build(); render(current); } };
   })();
 
   // ---- replay buttons, and a redraw if the colour theme changes ----
