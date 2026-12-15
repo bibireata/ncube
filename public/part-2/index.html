@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A few bits per node · ncube</title>
+  <meta name="description" content="The measurements made on a matchstick graph are rules carried out by its nodes. How many bits must a node remember to run each one?">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%232a78d6' stroke-width='2'%3E%3Crect x='4' y='11' width='17' height='17'/%3E%3Crect x='11' y='4' width='17' height='17'/%3E%3Cpath d='M4 11l7-7M21 11l7-7M4 28l7-7M21 28l7-7'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../style.css?v=1">
+</head>
+<body>
+<main>
+<article>
+
+<header>
+  <p class="kicker">ncube · Part 2</p>
+  <h1>A few bits per node</h1>
+  <p class="dek">The measurements of Part 1 were rules carried out by the nodes. How much does a node have
+  to remember to run them?</p>
+</header>
+
+<section class="lede">
+  <p>In <a href="../">Part 1</a> we measured circles on a matchstick graph in three ways: by counting
+  hops, by spreading, and with a message that fades. None of this was done by someone outside holding a
+  ruler. Each was a rule that every node carries out, tick by tick, looking only at its neighbours.</p>
+  <p>So think of each node as a very small computer. It has a memory of a few bits. At every tick it
+  reads the memories of its neighbours and rewrites its own. Every node runs the same rule, and a node
+  cannot tell one of its links from another.</p>
+  <p>This part takes the two basic rules, the flood and the spread, and asks one question of each:
+  how many bits does a node need?</p>
+</section>
+
+<section>
+  <h2><span class="num">1</span>One bit</h2>
+  <p>The flood of Part 1 needs the smallest memory there is. Each node holds one bit: 0 for “the message
+  has not reached me”, 1 for “it has”. One node starts with a 1. The rule: if any neighbour holds a 1,
+  write 1.</p>
+
+  <figure>
+    <div class="stage" id="fig-flood">
+      <div class="pair">
+        <div>
+          <canvas id="fig-flood-a" role="img" aria-label="The square grid. Nodes holding a 1 spread out from the centre one hop per tick, in the shape of a diamond."></canvas>
+          <div class="label">square grid<small id="fig-flood-a-read">1 node holds a 1</small></div>
+        </div>
+        <div>
+          <canvas id="fig-flood-b" role="img" aria-label="The square-triangle quasicrystal. Nodes holding a 1 spread out from the centre one hop per tick, in a twelve-sided shape."></canvas>
+          <div class="label">quasicrystal<small id="fig-flood-b-read">1 node holds a 1</small></div>
+        </div>
+      </div>
+      <div class="bar"><span id="fig-flood-read">tick 0</span><button type="button" data-replay="flood">Replay</button></div>
+    </div>
+    <figcaption><span class="dot" style="background:var(--blue)"></span>nodes holding a 1.
+      <span class="dot" style="background:var(--orange)"></span>nodes whose bit has just flipped.</figcaption>
+  </figure>
+
+  <p>After 14 ticks, the nodes holding a 1 are exactly those within 14 hops of the start. So the diamond
+  and the twelve-sided circle of Part 1 cost one bit per node.</p>
+  <p>But notice what the nodes do not know. A node’s hop distance is the tick at which its bit flipped,
+  and the node did not write that down. The count was kept by us, watching from outside.</p>
+  <p>To write it down, a node needs a counter. Five bits count up to 31 and ten bits up to 1,023: the
+  bigger the graph, the more bits every node must have. Can a node do something useful with less?</p>
+</section>
+
+<section>
+  <h2><span class="num">2</span>Two bits: the way home</h2>
+  <p>Give each node four states instead of two: blank, or one of the marks 0, 1 and 2. Four states are
+  two bits. The start node holds a 0. The rule: a blank node that has a marked neighbour writes the mark
+  that comes next in the cycle 0, 1, 2, 0, 1, 2 …</p>
+  <p>The marks count hops, but they forget how many times they have been round the cycle. A node 7 hops
+  out holds a 1, and so does a node 10 hops out.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-home" role="img" style="cursor:pointer" aria-label="Rings of three colours spread out from the start node. Then agents placed on far nodes walk back to the start by shortest routes."></canvas>
+      <div class="bar"><span>graph</span>
+        <span class="buttons">
+          <button type="button" data-home="grid" aria-pressed="true">square grid</button>
+          <button type="button" data-home="tiling" aria-pressed="false">quasicrystal</button>
+          <button type="button" data-replay="home">Replay</button>
+        </span>
+      </div>
+      <div class="bar"><span id="fig-home-read">tick 0</span></div>
+    </div>
+    <figcaption>Marks <span class="dot" style="background:var(--blue)"></span>0,
+      <span class="dot" style="background:var(--orange)"></span>1 and
+      <span class="dot" style="background:var(--sub)"></span>2. The dark lines are agents walking home.
+      Once every node is marked, click or tap any node to send an agent from there.</figcaption>
+  </figure>
+
+  <p>That is enough to find the way home. Put an agent on any node. The agent has no memory at all. It
+  reads the mark under it, looks for a neighbour holding the mark that comes <em>before</em> it in the
+  cycle, and steps there. Every step takes it one hop nearer the start, so it arrives by a shortest
+  route.</p>
+  <p>Why three marks? A neighbour is one hop nearer the start, one hop farther, or at the same distance.
+  It cannot differ by more, because the two are a single link apart. Three cases need three marks. With
+  only two, nearer and farther look the same, and the agent is lost.</p>
+  <p>So two bits per node are enough, however large the graph. No node knows how far it is from the
+  start. But the graph as a whole now holds a shortest route to the start from everywhere.</p>
+</section>
+
+<section>
+  <h2><span class="num">3</span>A share needs more bits</h2>
+  <p>The spread is a different kind of rule. The flood <em>copies</em>: once it has passed, every node
+  holds the whole message. The spread <em>shares</em>: a 1 is written on one node, and at each tick,
+  along each link, a fixed fraction of the difference moves from the fuller node to the emptier. The
+  total stays 1.</p>
+  <p>So a node must hold a number, and a number takes more bits. The number is a fraction between 0
+  and 1. Write it in binary with <em>b</em> bits: the first bit is worth a half, the second a quarter,
+  and the last 1 ÷ 2<sup><em>b</em></sup>. That is the smallest amount the node can read. Anything less
+  reads as zero.</p>
+  <p>Write 1 on one node and let it spread. Which nodes ever read anything but zero?</p>
+
+  <figure>
+    <div class="stage" id="fig-share">
+      <div class="pair">
+        <div>
+          <canvas id="fig-share-a" role="img" aria-label="The square grid. The nodes that ever read a non-zero share form a round disc, larger for more bits."></canvas>
+          <div class="label">square grid<small id="fig-share-a-read">1 node</small></div>
+        </div>
+        <div>
+          <canvas id="fig-share-b" role="img" aria-label="The quasicrystal. The nodes that ever read a non-zero share form a round disc of about the same number of nodes."></canvas>
+          <div class="label">quasicrystal<small id="fig-share-b-read">1 node</small></div>
+        </div>
+      </div>
+      <div class="bar stack">
+        <label class="slider">bits <input id="share-bits" type="range" min="4" max="12" step="1" value="12" aria-label="Bits a node can read"></label>
+        <span id="fig-share-read">12 bits</span>
+        <button type="button" data-replay="share">Replay</button>
+      </div>
+    </div>
+    <figcaption><span class="dot" style="background:var(--blue)"></span>nodes whose share has been
+      1 ÷ 2<sup><em>b</em></sup> or more at some tick. The dashed line is a true circle that holds
+      2<sup><em>b</em></sup> ÷ e nodes. The spread itself is computed exactly; <em>b</em> limits only what
+      a node can read. An eighth of the difference moves along each link of the grid at each tick, and a
+      sixth on the quasicrystal.</figcaption>
+  </figure>
+
+  <p>There are three things to see.</p>
+  <p>The spread has a horizon. Beyond it the share arrives spread too thin to read, however long the
+  node waits.</p>
+  <p>The horizon is round, on both graphs. With 12 bits on the grid, every node within 21.8 links of the
+  start notices, and no node beyond 21.9 does.</p>
+  <p>And the number of nodes inside it is close to 2<sup><em>b</em></sup> ÷ e, where e = 2.718… With 12
+  bits that is 1,507. The grid gives 1,489 and the quasicrystal 1,531.</p>
+  <p>The reason is that nothing is lost. Once the 1 has been shared among <em>N</em> nodes, a typical
+  node holds about 1 ÷ <em>N</em>, and a node that cannot read below 1 ÷ 2<sup><em>b</em></sup> stops
+  seeing it when <em>N</em> passes 2<sup><em>b</em></sup>. The e comes from the bell shape of the
+  spread.</p>
+  <p>So each extra bit doubles the number of nodes that notice, and it takes two extra bits to double
+  the radius. Turned round: to notice a source <em>r</em> links away, a node needs about
+  2 × log<sub>2</sub> <em>r</em> + 3 bits. That is 12 bits for 20 links, and 17 bits for 100 links.</p>
+  <p>Compare the flood, which needs one bit at any distance. Copying is cheap. Sharing is paid for in
+  bits, and the price grows with the logarithm of the area.</p>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Round without numbers</h2>
+  <p>Does the round geometry need numbers at all? Here is a machine that has none.</p>
+  <p>Each node holds one bit, <em>taken</em> or <em>free</em>, and a pointer to one of its links. Agents
+  set off from the start node one at a time, and an agent has no memory. On a free node it stops, and
+  the node becomes taken. On a taken node it leaves by the link the pointer shows, and the pointer moves
+  on to that node’s next link.</p>
+  <p>There are no fractions here and no chance, and nothing is counted.</p>
+
+  <figure>
+    <div class="stage" id="fig-pointer">
+      <div class="pair">
+        <div>
+          <canvas id="fig-pointer-a" role="img" aria-label="The square grid. The nodes taken by agents grow as a round disc."></canvas>
+          <div class="label">square grid<small id="fig-pointer-a-read">0 nodes taken</small></div>
+        </div>
+        <div>
+          <canvas id="fig-pointer-b" role="img" aria-label="The quasicrystal. The nodes taken by agents grow as a round disc."></canvas>
+          <div class="label">quasicrystal<small id="fig-pointer-b-read">0 nodes taken</small></div>
+        </div>
+      </div>
+      <div class="bar"><span id="fig-pointer-read">0 agents released</span><button type="button" data-replay="pointer">Replay</button></div>
+    </div>
+    <figcaption><span class="dot" style="background:var(--blue)"></span>taken nodes.
+      <span class="dot" style="background:var(--orange)"></span>the 30 taken most recently. The dashed
+      line is a true circle with room for 1,500 nodes. Distances in the labels are measured on the
+      drawing.</figcaption>
+  </figure>
+
+  <p>The taken nodes form a disc. With 1,500 agents on the grid, every node within 21.2 links of the
+  start is taken, and no node beyond 22.5 is. Counted in hops, the same edge is nothing like a circle:
+  one free node is only 22 hops out, and one taken node is 31 hops out.</p>
+  <p>This machine asks one new thing of a node: it must tell its own links apart, so that “the next
+  link” means something. Any order will do. With 10,000 agents on the grid, giving every node its own
+  scrambled order moved the edge of the disc by less than a tenth of a link.</p>
+  <p>The memory is small. On the grid a node needs 1 bit for taken or free and 2 bits for a pointer to
+  one of four links. On the quasicrystal a node can have six links, so the pointer needs 3 bits.</p>
+  <p>On the square grid, with the same order of links at every node, it is a theorem that this shape
+  tends to a disc. On the quasicrystal it is a measurement.</p>
+</section>
+
+<section>
+  <h2><span class="num">5</span>What the bits buy</h2>
+
+  <figure>
+    <div class="stage">
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>A node holds</th><th>Bits</th><th>What appears</th></tr></thead>
+          <tbody>
+            <tr><td>reached or not</td><td>1</td><td>the hop circle</td></tr>
+            <tr><td>blank, or a mark 0, 1, 2</td><td>2</td><td>shortest routes home</td></tr>
+            <tr><td>a share, read to <em>b</em> bits</td><td><em>b</em></td><td>a disc of 2<sup><em>b</em></sup> ÷ e nodes</td></tr>
+            <tr><td>taken or free, and a pointer</td><td>3 or 4</td><td>a disc, one node per agent</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </figure>
+
+  <p>Rules that copy see hops, and they are cheap: one or two bits, at any distance.</p>
+  <p>Rules that share see round shapes. Their cost grows with the logarithm of the size: two more bits for
+  twice the radius.</p>
+  <p>In every case a single node knows almost nothing. It does not know its distance from anywhere, and
+  it has never heard of π. The geometry is in the pattern that all the nodes hold together.</p>
+</section>
+
+<footer>
+  <p>The figures on this page are simulations running in your browser, not recordings.</p>
+  <p>The pointer machine of section 4 is known as rotor-router aggregation. The theorem for the square
+  grid: L. Levine and Y. Peres, “Strong spherical asymptotics for rotor-router aggregation and the
+  divisible sandpile”, <a href="https://arxiv.org/abs/0704.0688">arXiv:0704.0688</a>.</p>
+  <p>The square-triangle quasicrystal is the one of <a href="../">Part 1</a>, where its sources are
+  given.</p>
+  <p>ncube.si</p>
+</footer>
+
+</article>
+</main>
+<script src="../tiling.js?v=5"></script>
+<script src="../figures.js?v=1"></script>
+<script src="../bits.js?v=1"></script>
+</body>
+</html>
