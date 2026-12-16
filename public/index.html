@@ -242,59 +242,22 @@
 </section>
 
 <section>
-  <h2><span class="num">6</span>From hops to spreading</h2>
-  <p>Hops and spreading look like two unrelated ways to measure. They are the two ends of one dial.</p>
-  <p>Send a message that fades. At every tick each node passes what it holds to its neighbours in
-  equal shares, and a fixed fraction of it is lost on the way. Add up everything that ever arrives at
-  each node. The less arrives, the farther away the node is: take its distance to be minus the
-  logarithm of what arrives there, compared with what arrives back at the sender.</p>
-  <p>If nearly everything is lost at each step, only the shortest route delivers anything worth
-  counting, and the distance is close to a multiple of the hop count. If almost nothing is lost, every
-  route contributes, as it does in the spread.</p>
-
-  <figure>
-    <div class="stage">
-      <canvas id="fig-fade" role="img" aria-label="A circle of the fading-message distance on the square grid. With almost everything lost at each step it is the diamond of hop counting. With little lost it fills a true circle."></canvas>
-      <div class="bar stack">
-        <label class="slider"><span>lost at each step</span>
-          <input type="range" id="fade-loss" min="0" max="7" step="1" value="0" aria-label="Fraction of the message lost at each step, from 99.99% down to 1%"></label>
-        <span id="fig-fade-read">99.99% lost</span></div>
-    </div>
-    <figcaption><span class="dot" style="background:var(--blue)"></span>the nodes no farther from the
-      <span class="dot" style="background:var(--orange)"></span>centre than the node 14 links to its right,
-      by the fading-message distance. The dashed line is a true circle through that node.</figcaption>
-  </figure>
-
-  <p>With 99.99% lost at each step the circle is a diamond like the one in section 2: exactly the 421
-  nodes within 14 hops of the centre. With 5% lost it is exactly the 613 nodes that a circle drawn with
-  compasses through the same node would enclose. In between it is something in between.</p>
-  <p>On the quasicrystal the dial has less work to do. The corners of the hop circle stand out by about
-  2.5%. With about 99.5% lost at each step that falls to 0.7%, and with 80% or less lost it is 0.02% or
-  below.</p>
-  <p>The fading message gives a distance in the mathematical sense at every setting of the dial. So
-  between the hop geometry and the round one there is not a gap but a whole family of geometries, all
-  on the same graph.</p>
-</section>
-
-<section>
-  <h2><span class="num">7</span>What geometry does the graph have?</h2>
+  <h2><span class="num">6</span>What geometry does the graph have?</h2>
   <p>It depends on the measurement.</p>
   <ul class="answers">
     <li><strong>Count hops</strong>, and there are distances, but every circle is a polygon and the
       directions of the links show through: π is 4 on the grid and 3.22 on the quasicrystal.</li>
     <li><strong>Let something spread</strong>, and short distances come out as straight-line distances,
       the diagonal of a square is √2, and π comes out near 3.15 on both graphs.</li>
-    <li><strong>Let a message fade</strong>, and the answer is anywhere in between, depending on how fast
-      it fades.</li>
   </ul>
   <p>The geometry does not belong to the graph alone. It belongs to the graph together with what is
   done on it.</p>
 
   <div class="next">
     <p class="kicker">Next</p>
-    <p>Counting hops, spreading and fading are all rules that the nodes carry out, tick by tick.
-    <a href="part-2/">Part 2</a> looks at the first two as computations: how many bits must a node hold
-    to run them?</p>
+    <p>Counting hops and spreading are both rules that the nodes carry out, tick by tick.
+    <a href="part-2/">Part 2</a> looks at them as computations: how many bits must a node hold to run
+    them?</p>
   </div>
 </section>
 
@@ -306,10 +269,7 @@
   tilings: an infinite playground for soft matter”, <em>Soft Matter</em> 17, 9560 (2021). The inflation
   rule: P. Stämpfli, <em>Helvetica Physica Acta</em> 59, 1260 (1986).</p>
   <p>The spread distance is known as the diffusion distance: R. R. Coifman and S. Lafon, “Diffusion
-  maps”, <em>Applied and Computational Harmonic Analysis</em> 21, 5 (2006). The fading-message distance
-  is, up to scale, one of the logarithmic forest distances of P. Chebotarev, “A class of graph-geodetic
-  distances generalizing the shortest-path and the resistance distances”,
-  <a href="https://arxiv.org/abs/0810.2717">arXiv:0810.2717</a>.</p>
+  maps”, <em>Applied and Computational Harmonic Analysis</em> 21, 5 (2006).</p>
   <p>ncube.si</p>
 </footer>
 
@@ -318,6 +278,6 @@
 <script src="tiling.js?v=5"></script>
 <script src="figures.js?v=1"></script>
 <script src="spread-data.js?v=1"></script>
-<script src="story.js?v=9"></script>
+<script src="story.js?v=10"></script>
 </body>
 </html>

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Where am I? · ncube</title>
+  <meta name="description" content="Give the nodes of a matchstick graph a compass and every node gets an address. On the square grid it is two whole numbers. On the quasicrystal it is four.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%232a78d6' stroke-width='2'%3E%3Crect x='4' y='11' width='17' height='17'/%3E%3Crect x='11' y='4' width='17' height='17'/%3E%3Cpath d='M4 11l7-7M21 11l7-7M4 28l7-7M21 28l7-7'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../style.css?v=1">
+</head>
+<body>
+<main>
+<article>
+
+<header>
+  <p class="kicker">ncube · Part 3</p>
+  <h1>Where am I?</h1>
+  <p class="dek">Give the nodes a compass and every node gets an address. On the square grid it is two
+  whole numbers. On the quasicrystal it is four.</p>
+</header>
+
+<section class="lede">
+  <p><a href="../part-2/">Part 2</a> ended with a node that knows almost nothing. It holds a few bits.
+  It does not know how far it is from anywhere, and it does not know where it is.</p>
+  <p>This part asks what it takes to tell a node where it is. The answer is an address: a few whole
+  numbers that name the node. How many numbers an address needs is a way of counting dimensions, and
+  our two graphs give different answers.</p>
+</section>
+
+<section>
+  <h2><span class="num">1</span>Two dimensions, by counting</h2>
+  <p>First, a way of counting dimensions that needs nothing but hops. Flood the graph from one node, as
+  in Part 2, and count the nodes within <em>r</em> hops.</p>
+
+  <figure>
+    <div class="stage" id="fig-count">
+      <div class="pair">
+        <div>
+          <canvas id="fig-count-a" role="img" aria-label="The square grid. A flood spreads from the centre; the nodes at exactly 10, 20 and 40 hops are marked."></canvas>
+          <div class="label">square grid<small id="fig-count-a-read">1 node</small></div>
+        </div>
+        <div>
+          <canvas id="fig-count-b" role="img" aria-label="The quasicrystal. A flood spreads from the centre; the nodes at exactly 10, 20 and 40 hops are marked."></canvas>
+          <div class="label">quasicrystal<small id="fig-count-b-read">1 node</small></div>
+        </div>
+      </div>
+      <div class="bar"><span id="fig-count-read">within 0 hops</span><button type="button" data-replay="count">Replay</button></div>
+    </div>
+    <figcaption><span class="dot" style="background:var(--blue-soft)"></span>nodes reached.
+      <span class="dot" style="background:var(--orange)"></span>nodes exactly 10, 20 and 40 hops out.
+      The labels give the number of nodes within each of those.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="stage">
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Within</th><th>Square grid</th><th>Quasicrystal</th></tr></thead>
+          <tbody>
+            <tr><td>10 hops</td><td>221</td><td>301</td></tr>
+            <tr><td>20 hops</td><td>841</td><td>1,171</td></tr>
+            <tr><td>40 hops</td><td>3,281</td><td>4,555</td></tr>
+            <tr><td>80 hops</td><td>12,961</td><td>18,049</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </figure>
+
+  <p>Each time <em>r</em> doubles, the count is multiplied by nearly 4. From 40 hops to 80 it is 3.95 on
+  the grid and 3.96 on the quasicrystal.</p>
+  <p>Along a line, doubling <em>r</em> would double the count. In a room it would multiply it by 8.
+  Multiplying by 4 is the mark of a surface. Counted this way, both graphs are two-dimensional, and
+  there is nothing to tell them apart.</p>
+</section>
+
+<section>
+  <h2><span class="num">2</span>A compass</h2>
+  <p>To say where a node is we need directions, and a graph has none. Part 1 began with this: the same
+  square grid can be drawn leaning, and nothing in the graph says which drawing is right. A node cannot
+  even tell its own links apart.</p>
+  <p>So we add something. Take the drawing in which every square is a true square and every triangle
+  has three equal angles. Let each node know which way each of its links points on that drawing. Call
+  this a compass.</p>
+  <p>On the grid a link points one of four ways. On the quasicrystal it points one of twelve ways,
+  30° apart, like the hours on a clock.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-compass" role="img" aria-label="The quasicrystal with the links along one direction picked out at a time. Six lines, 30 degrees apart, account for every link."></canvas>
+      <div class="bar"><span id="fig-compass-read">links along 0° and 180°</span></div>
+    </div>
+    <figcaption><span class="dot" style="background:var(--orange)"></span>the links along one line. A
+      link along 30° is also a link along 210°, walked the other way, so six lines give twelve
+      directions. Angles are measured from east, turning anticlockwise.</figcaption>
+  </figure>
+
+  <p>The six lines take about a sixth of the links each, and no link is left over.</p>
+  <p>The compass is not free. It is extra knowledge written into every node: 2 bits for each link on
+  the grid, to say which of four ways it points, and 4 bits for each link on the quasicrystal.</p>
+</section>
+
+<section>
+  <h2><span class="num">3</span>An address on the grid</h2>
+  <p>With a compass, a walker can keep count. Start at one node and walk to another. Add 1 for every
+  step east and take away 1 for every step west. Keep a second count for north and south.</p>
+  <p>The figure walks to the same node twice, by two different routes.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-address" role="img" style="cursor:pointer" aria-label="The square grid. Two different routes run from the start node to the same node, each keeping count of its steps east and north."></canvas>
+      <div class="bar"><span><span class="dot" style="background:var(--ink)"></span><span id="fig-address-read1">route 1</span></span>
+        <button type="button" data-replay="address">Replay</button></div>
+      <div class="bar"><span><span class="dot" style="background:var(--orange)"></span><span id="fig-address-read2">route 2</span></span></div>
+    </div>
+    <figcaption><span class="dot" style="background:var(--blue)"></span>the start, and a ring round
+      the node walked to. Route 1 is a shortest route. Route 2 goes by way of some other node. Click or
+      tap any node to walk there instead.</figcaption>
+  </figure>
+
+  <p>The two routes take different numbers of steps, and they end with the same two counts. They always
+  do. A detour to the east has to be paid back with steps to the west before the walker can arrive.</p>
+  <p>So the two counts belong to the node and not to the route. They are its address. No two nodes
+  share one, and two numbers are enough. That is a second way of saying that the grid is
+  two-dimensional.</p>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Four numbers</h2>
+  <p>Now the quasicrystal. Twelve directions look like twelve counts, but most of them are not
+  needed.</p>
+  <p>Opposite directions cancel, as west cancels east. That leaves six: 0°, 30°, 60°, 90°, 120° and
+  150°.</p>
+  <p>Two more can go. A step at 120° lands in the same place as a step at 60° followed by a step back
+  along 0°. The three are the sides of one triangle. So a step at 120° adds 1 to the count for 60° and
+  takes 1 from the count for 0°. In the same way, a step at 150° is a step at 90° less a step at
+  30°.</p>
+  <p>Four counts are left: steps at 0°, 30°, 60° and 90°.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-four" role="img" style="cursor:pointer" aria-label="The quasicrystal. Two different routes run from the start node to the same node, each keeping four counts of its steps."></canvas>
+      <div class="bar"><span><span class="dot" style="background:var(--ink)"></span><span id="fig-four-read1">route 1</span></span>
+        <button type="button" data-replay="four">Replay</button></div>
+      <div class="bar"><span><span class="dot" style="background:var(--orange)"></span><span id="fig-four-read2">route 2</span></span></div>
+    </div>
+    <figcaption>The four numbers are the counts for 0°, 30°, 60° and 90°, in that order. Click or tap
+      any node to walk there instead.</figcaption>
+  </figure>
+
+  <p>Again the two routes agree. On a patch of 135,361 nodes, we gave every node an address and then
+  checked every link against it. None disagreed, and no two nodes had the same address.</p>
+  <p>Can four be cut down to two? It cannot. A step at 30° carries you 0.866… of a link to the east,
+  and no whole number of steps along the other directions will undo that. It is a fact of algebra that
+  these four directions are independent: the only way to add up whole numbers of them and come back to
+  the start is to take none at all.</p>
+  <p>So the address of a node of the quasicrystal is four whole numbers. Counted this way, the
+  quasicrystal is four-dimensional.</p>
+</section>
+
+<section>
+  <h2><span class="num">5</span>A 2D slice of a 4D grid</h2>
+  <p>Counting nodes said two dimensions. Addresses say four. Both are right, and this section shows
+  how.</p>
+  <p>Four whole numbers name a point of a grid in four dimensions, as two name a point of the square
+  grid. So every node of the quasicrystal is a point of a four-dimensional grid. But most points of
+  that grid are not nodes. Which ones are?</p>
+  <p>An address (<em>a</em>, <em>b</em>, <em>c</em>, <em>d</em>) means <em>a</em> steps at 0°,
+  <em>b</em> at 30°, <em>c</em> at 60° and <em>d</em> at 90°. Add the steps up and you have the node’s
+  place on the drawing. That is two coordinates.</p>
+  <p>Now add up the same four counts along different directions: 0°, 150°, 300° and 90°, each angle
+  five times what it was. That gives two more coordinates, which the drawing does not show. Call them
+  the hidden coordinates. The four together place the node in four dimensions.</p>
+  <p>The hidden coordinates turn out to be small. Places on the drawing run on as far as you like,
+  but on a patch reaching 200 links from the start, with 135,361 nodes, the hidden coordinates never
+  put a node more than 1.36 links from zero.</p>
+  <p>That is the answer. In four dimensions the drawing is a flat sheet, and the nodes are the grid
+  points that stay within a link or so of it. The quasicrystal is a thin two-dimensional slice of a
+  four-dimensional grid. Counting nodes measures the slice. Addresses measure the grid it was cut
+  from.</p>
+  <p>The same cut can be made one dimension down. Keep only the nodes of a square grid that lie close
+  to a tilted line, and you get a staircase: a path with one dimension to walk along, whose nodes
+  still take two numbers to name.</p>
+  <p>The figure looks at the slice from its thin side. The small picture places each node by its two
+  hidden coordinates. A ring moves over the small picture like a scanner, and the nodes inside the
+  ring light up on the drawing, together with their links.</p>
+
+  <figure>
+    <div class="stage">
+      <canvas id="fig-scan" role="img" aria-label="A close-up of the quasicrystal, 24 links across. In the top right corner, a small picture has one dot for each node of the close-up, placed by the node's two hidden coordinates, and a ring moves over it. The nodes inside the ring are lit on the drawing, with their links."></canvas>
+      <div class="bar stack">
+        <span id="fig-scan-read">0 lit</span>
+        <span id="fig-scan-where">ring at the centre</span>
+        <span>move the pointer over the small picture, or tap it, to place the ring</span>
+        <span class="buttons"><button type="button" id="scan-zoom">Show the whole patch</button><button type="button" data-replay="scan">Replay</button></span>
+      </div>
+    </div>
+    <figcaption><span class="dot" style="background:var(--orange)"></span>the nodes inside the ring, with
+      their links. The drawing is a close-up, 24 links across. The small picture has one dot for
+      each node you can see on the drawing. Across and up in it are the node’s two hidden
+      coordinates, not its place on the drawing, and it is enlarged: the whole box is 3 links wide.
+      The ring is 0.18 links in radius. Two lit nodes have the same kind of star when their links
+      point the same ways.</figcaption>
+  </figure>
+
+  <p>Every dot fits in the small box. Show the whole patch and the drawing grows to 80 links across,
+  while the dots still fit in a box 3 links wide. That is how thin the slice is.</p>
+  <p>Wherever the ring is, the lit nodes are scattered all over the drawing. Where a node sits off
+  the sheet tells you nothing about where it is on the sheet.</p>
+  <p>It does tell you what kind of place the node is. With the ring at the centre, every lit node is
+  the middle of a hexagon of six triangles. Nodes like that are found only near the centre of the
+  small picture: among 21,673 nodes, none is more than 0.36 links off the sheet.</p>
+  <p>Farther out than that, every node has five links, and the small picture has twelve points.
+  When the ring sits on one of them, the lit nodes are alike in more than their number of links:
+  their five links point the same ways, at every one of them.</p>
+  <p>Move the ring on to the next point and all the stars turn together, by 150°. Twelve points,
+  and twelve ways for the star to face.</p>
+  <p>So the hidden coordinates are not leftovers. The two you can see say where a node is. The two you
+  cannot see say something about what surrounds it.</p>
+  <p>One caution about the word grid. This four-dimensional grid is not made of cubes. A step at 120°
+  or 150° changes two of the four numbers at once, so a link of the quasicrystal is not always one
+  step along one of the grid’s own directions.</p>
+</section>
+
+<section>
+  <h2><span class="num">6</span>The price in bits</h2>
+  <p>How many bits does an address cost? Count the nodes within <em>r</em> links of the start, on the
+  drawing, and compare three ways of naming them.</p>
+  <p>The cheapest name there can be is a serial number: call the nodes 1, 2, 3 and so on. On the grid,
+  each of the two numbers of an address runs from −<em>r</em> to <em>r</em>. On the quasicrystal, each
+  of the four runs over a little more than half of that.</p>
+
+  <figure>
+    <div class="stage">
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Within</th><th>Serial number</th><th>Grid, two numbers</th><th>Quasicrystal, four numbers</th></tr></thead>
+          <tbody>
+            <tr><td>20 links</td><td>11 bits</td><td>12 bits</td><td>20 bits</td></tr>
+            <tr><td>40 links</td><td>13 bits</td><td>14 bits</td><td>24 bits</td></tr>
+            <tr><td>80 links</td><td>15 bits</td><td>16 bits</td><td>28 bits</td></tr>
+            <tr><td>160 links</td><td>17 bits</td><td>18 bits</td><td class="big">32 bits</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <figcaption>Bits needed to name any node within that distance. The serial number costs the same on
+      both graphs: 80 links hold 20,081 nodes of the grid and 21,673 of the quasicrystal.</figcaption>
+  </figure>
+
+  <p>On the grid the address wastes one bit. Two numbers are very nearly the cheapest name there
+  is.</p>
+  <p>On the quasicrystal the address costs almost twice the cheapest name. Each doubling of <em>r</em>
+  adds 4 bits to the address and only 2 to the serial number. The waste is the slice. Four numbers
+  could name any point of the four-dimensional grid, and the nodes keep to a thin part of it.</p>
+  <p>You can see the waste directly. Tell me any two of a node’s four numbers, and I can narrow it down
+  to at most nine nodes. That held out to 80 links, as far as we checked.</p>
+  <p>The cheapest name grows by 2 bits each time <em>r</em> doubles. That is the price of noticing a
+  share in Part 2, and for the same reason: both are the logarithm of the number of nodes.</p>
+</section>
+
+<section>
+  <h2><span class="num">7</span>How many dimensions?</h2>
+
+  <figure>
+    <div class="stage">
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>How we count</th><th>Square grid</th><th>Quasicrystal</th></tr></thead>
+          <tbody>
+            <tr><td>nodes within <em>r</em> hops</td><td>2</td><td>2</td></tr>
+            <tr><td>numbers in an address</td><td>2</td><td class="big">4</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </figure>
+
+  <p>Dimension is not one number. It depends on what you ask.</p>
+  <p>Ask how much room there is, and the grid and the quasicrystal are both surfaces. Ask how a place
+  is named, and the grid needs two numbers while the quasicrystal needs four.</p>
+  <p>Where the two answers differ, the graph is a thin slice of something larger. The quasicrystal is
+  a two-dimensional slice of a four-dimensional grid.</p>
+</section>
+
+<footer>
+  <p>The figures on this page work their numbers out in your browser. The counts for 80 hops, the table
+  in section 6 and the larger patches quoted in the text were computed in advance with the same
+  rules.</p>
+  <p>Lifting a square-triangle tiling into four dimensions is standard: see section 4 of M.
+  Impéror-Clerc, A. Jagannathan, P. Kalugin and J.-F. Sadoc, “Square-triangle tilings: an infinite
+  playground for soft matter”, <em>Soft Matter</em> 17, 9560 (2021). The two hidden
+  coordinates of section 5 are what that paper calls the perpendicular plane, and its four-dimensional
+  grid is two triangular grids set at right angles to each other.</p>
+  <p>Cutting a thin slice out of a grid in this way is known as cut and project. The staircase is its
+  usual first example.</p>
+  <p>The four directions are independent because a turn of 30° satisfies
+  <em>x</em><sup>4</sup> − <em>x</em><sup>2</sup> + 1 = 0 and no equation of lower degree with whole
+  numbers.</p>
+  <p>The square-triangle quasicrystal is the one of <a href="../">Part 1</a>, where its sources are
+  given.</p>
+  <p>ncube.si</p>
+</footer>
+
+</article>
+</main>
+<script src="../tiling.js?v=5"></script>
+<script src="../figures.js?v=1"></script>
+<script src="../where.js?v=8"></script>
+</body>
+</html>
